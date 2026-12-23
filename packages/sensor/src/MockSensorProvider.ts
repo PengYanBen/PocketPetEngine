@@ -1,7 +1,7 @@
 import { SensorFrameSchema } from '@pocket-pet/schema';
 import type { SensorFrame } from '@pocket-pet/shared';
 import { SENSOR_FRAME_INTERVAL_MS } from '@pocket-pet/shared';
-import type { SensorInputProvider } from './SensorInputProvider.js';
+import type { SensorInputProvider } from './SensorInputProvider';
 
 export class MockSensorProvider implements SensorInputProvider {
   private intervalId: ReturnType<typeof setInterval> | null = null;

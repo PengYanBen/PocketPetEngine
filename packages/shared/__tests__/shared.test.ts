@@ -11,7 +11,7 @@ import {
   PetBehavior,
   InteractionType,
   FoodState,
-} from '../src/index.js';
+} from '../src/index';
 
 describe('Shared constants', () => {
   it('CANVAS_LOGICAL_SIZE is 240x240', () => {

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Vector2 } from '../src/physics/Vector2.js';
+import { Vector2 } from '../src/physics/Vector2';
 
 describe('Vector2', () => {
   it('add returns correct result', () => {

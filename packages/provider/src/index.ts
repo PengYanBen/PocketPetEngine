@@ -5,5 +5,5 @@ export type {
   EditImageRequest,
   GenerateResult,
   TaskStatus,
-} from './ImageProvider.js';
-export { MockProvider } from './MockProvider.js';
+} from './ImageProvider';
+export { MockProvider } from './MockProvider';

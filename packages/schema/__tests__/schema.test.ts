@@ -6,7 +6,7 @@ import {
   AnimationDefinitionSchema,
   SensorFrameSchema,
   GestureEventSchema,
-} from '../src/index.js';
+} from '../src/index';
 import { PetGesture } from '@pocket-pet/shared';
 
 describe('PetStatsSchema', () => {

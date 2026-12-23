@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { EventBus } from '../src/events/EventBus.js';
+import { EventBus } from '../src/events/EventBus';
 
 describe('EventBus', () => {
   it('on/emit receives events', () => {

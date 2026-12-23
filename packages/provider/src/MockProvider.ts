@@ -5,7 +5,7 @@ import type {
   EditImageRequest,
   GenerateResult,
   TaskStatus,
-} from './ImageProvider.js';
+} from './ImageProvider';
 
 export class MockProvider implements ImageProvider {
   async generateCharacter(request: GenerateCharacterRequest): Promise<GenerateResult> {

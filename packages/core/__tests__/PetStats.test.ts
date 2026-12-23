@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { PetStats } from '../src/stats/PetStats.js';
+import { PetStats } from '../src/stats/PetStats';
 import { DEFAULT_STATS } from '@pocket-pet/shared';
 
 describe('PetStats', () => {

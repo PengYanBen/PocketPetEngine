@@ -1,1 +1,1 @@
-export { CanvasRenderer } from './CanvasRenderer.js';
+export { CanvasRenderer } from './CanvasRenderer';

@@ -1,11 +1,11 @@
 import { PetBehavior, CANVAS_LOGICAL_SIZE, DEFAULT_STATS, DEFAULT_PERSONALITY } from '@pocket-pet/shared';
 import type { PetTemplateManifest, GestureEvent } from '@pocket-pet/shared';
-import { Vector2 } from '../physics/Vector2.js';
-import { EventBus } from '../events/EventBus.js';
-import { PetStats } from '../stats/PetStats.js';
-import { PetPersonality } from '../personality/PetPersonality.js';
-import { FSM } from '../fsm/FSM.js';
-import type { PetState } from './types.js';
+import { Vector2 } from '../physics/Vector2';
+import { EventBus } from '../events/EventBus';
+import { PetStats } from '../stats/PetStats';
+import { PetPersonality } from '../personality/PetPersonality';
+import { FSM } from '../fsm/FSM';
+import type { PetState } from './types';
 
 export class PetRuntime {
   private position = new Vector2(CANVAS_LOGICAL_SIZE.width / 2, CANVAS_LOGICAL_SIZE.height / 2);

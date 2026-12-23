@@ -1,4 +1,4 @@
-import { PetStats, PetPersonality, Size } from './types.js';
+import { PetStats, PetPersonality, Size } from './types';
 
 // Canvas logical resolution - all game logic uses this coordinate space
 export const CANVAS_LOGICAL_SIZE: Size = { width: 240, height: 240 };

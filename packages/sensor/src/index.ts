@@ -1,2 +1,2 @@
-export type { SensorInputProvider } from './SensorInputProvider.js';
-export { MockSensorProvider } from './MockSensorProvider.js';
+export type { SensorInputProvider } from './SensorInputProvider';
+export { MockSensorProvider } from './MockSensorProvider';

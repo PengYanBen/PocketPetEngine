@@ -1,4 +1,4 @@
-import type { StorageAdapter } from './StorageAdapter.js';
+import type { StorageAdapter } from './StorageAdapter';
 
 export class IndexedDBAdapter implements StorageAdapter {
   private dbName: string;

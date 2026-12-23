@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { PetRuntime } from '../src/runtime/PetRuntime.js';
+import { PetRuntime } from '../src/runtime/PetRuntime';
 import { PetBehavior, CANVAS_LOGICAL_SIZE } from '@pocket-pet/shared';
 
 describe('PetRuntime', () => {
