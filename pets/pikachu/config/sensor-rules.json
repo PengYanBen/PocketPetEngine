@@ -1,0 +1,8 @@
+{
+  "shakeThresholdLight": 1.5,
+  "shakeThresholdMedium": 2.5,
+  "shakeThresholdStrong": 3.5,
+  "tiltThresholdDegrees": 15,
+  "tapThresholdAcceleration": 3.0,
+  "cooldownMs": 500
+}

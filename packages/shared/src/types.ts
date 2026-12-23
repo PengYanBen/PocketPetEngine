@@ -1,0 +1,146 @@
+// Core geometric types
+export interface Vector2 {
+  x: number;
+  y: number;
+}
+
+export interface Size {
+  width: number;
+  height: number;
+}
+
+// Pet gesture enumeration - matches sensor-detected motions
+export enum PetGesture {
+  SHAKE_LIGHT = 'SHAKE_LIGHT',
+  SHAKE_MEDIUM = 'SHAKE_MEDIUM',
+  SHAKE_STRONG = 'SHAKE_STRONG',
+  TILT_LEFT = 'TILT_LEFT',
+  TILT_RIGHT = 'TILT_RIGHT',
+  TILT_FORWARD = 'TILT_FORWARD',
+  TILT_BACKWARD = 'TILT_BACKWARD',
+  TAP_LIGHT = 'TAP_LIGHT',
+  TAP_HARD = 'TAP_HARD',
+  LIFT_UP = 'LIFT_UP',
+  PUT_DOWN = 'PUT_DOWN',
+  FLIP = 'FLIP',
+  STILL = 'STILL',
+  SUDDEN_MOTION = 'SUDDEN_MOTION',
+}
+
+// User interaction types (mouse/touch)
+export enum InteractionType {
+  PET = 'PET',
+  FEED = 'FEED',
+}
+
+// Pet behavior states for FSM
+export enum PetBehavior {
+  IDLE = 'IDLE',
+  LOOK_AROUND = 'LOOK_AROUND',
+  WALK = 'WALK',
+  RUN = 'RUN',
+  JUMP = 'JUMP',
+  EAT = 'EAT',
+  SLEEP = 'SLEEP',
+  SCARED = 'SCARED',
+  DIZZY = 'DIZZY',
+  HAPPY = 'HAPPY',
+  ANGRY = 'ANGRY',
+  PETTED = 'PETTED',
+}
+
+// Food object states
+export enum FoodState {
+  FALLING = 'FALLING',
+  ROLLING = 'ROLLING',
+  EATEN = 'EATEN',
+  DISAPPEARING = 'DISAPPEARING',
+}
+
+// Sensor frame data structure - shared between mock and real MPU6050
+export interface SensorFrame {
+  timestamp: number;
+  accelerationX: number; // g
+  accelerationY: number; // g
+  accelerationZ: number; // g
+  gyroscopeX: number; // °/s
+  gyroscopeY: number; // °/s
+  gyroscopeZ: number; // °/s
+  roll: number; // degree
+  pitch: number; // degree
+}
+
+// Gesture event emitted by GestureRecognizer
+export interface GestureEvent {
+  id: string;
+  gesture: PetGesture;
+  intensity: number; // [0, 1]
+  confidence: number; // [0, 1] - threshold-based, not ML probability
+  timestamp: number;
+  durationMs: number;
+}
+
+// Animation definition
+export interface AnimationDefinition {
+  id: string;
+  frames: string[]; // file paths or data URLs
+  fps: number;
+  loop: boolean;
+  priority: number; // [0, 10]
+  interruptible: boolean;
+  nextAnimation: string | null;
+}
+
+// Pet stats
+export interface PetStats {
+  satiety: number; // [0, 100]
+  energy: number; // [0, 100]
+  mood: number; // [0, 100]
+  health: number; // [0, 100]
+  affection: number; // [0, 100]
+  trust: number; // [0, 100]
+  experience: number; // [0, ∞)
+}
+
+// Pet personality (hidden traits)
+export interface PetPersonality {
+  courage: number; // [0, 1]
+  activity: number; // [0, 1]
+  curiosity: number; // [0, 1]
+  sensitivity: number; // [0, 1]
+  attachment: number; // [0, 1]
+}
+
+// Pet template manifest
+export interface PetTemplateManifest {
+  id: string;
+  name: string;
+  version: string;
+  canvasSize: Size;
+  statsConfig: string;
+  personalityConfig: string;
+  behaviorsConfig: string;
+  sensorRulesConfig: string;
+  evolutionConfig: string;
+  animationsDir: string;
+}
+
+// Pet runtime state snapshot
+export interface PetState {
+  position: Vector2;
+  velocity: Vector2;
+  currentAnimation: string;
+  currentBehavior: PetBehavior;
+  stats: PetStats;
+  personality: PetPersonality;
+  lastUpdateTime: number;
+}
+
+// Food object in the world
+export interface FoodObject {
+  id: string;
+  position: Vector2;
+  velocity: Vector2;
+  state: FoodState;
+  type: string;
+}

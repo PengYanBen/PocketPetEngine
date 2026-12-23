@@ -1,0 +1,24 @@
+{
+  "name": "pocket-pet-engine",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A universal virtual pet engine for HTML5 and ESP32-C3 hardware",
+  "scripts": {
+    "dev": "pnpm --filter @pocket-pet/studio dev",
+    "build": "pnpm -r build",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "tsc": "pnpm -r tsc --noEmit",
+    "lint": "pnpm -r lint"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8",
+    "@types/node": "^22.10.0",
+    "jsdom": "^25.0.1"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=9.0.0"
+  }
+}

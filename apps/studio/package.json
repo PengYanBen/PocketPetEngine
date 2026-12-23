@@ -1,0 +1,28 @@
+{
+  "name": "@pocket-pet/studio",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "tsc": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@pocket-pet/core": "workspace:*",
+    "@pocket-pet/provider": "workspace:*",
+    "@pocket-pet/renderer": "workspace:*",
+    "@pocket-pet/schema": "workspace:*",
+    "@pocket-pet/sensor": "workspace:*",
+    "@pocket-pet/shared": "workspace:*",
+    "@pocket-pet/storage": "workspace:*",
+    "next": "^15.1.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "zustand": "^5.0.2"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.4"
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "./dist",
+    "rootDir": "./src",
+    "jsx": "preserve",
+    "noEmit": true,
+    "incremental": true,
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ],
+    "paths": {
+      "@pocket-pet/shared": [
+        "../../packages/shared/src/index.ts"
+      ],
+      "@pocket-pet/shared/*": [
+        "../../packages/shared/src/*"
+      ],
+      "@pocket-pet/schema": [
+        "../../packages/schema/src/index.ts"
+      ],
+      "@pocket-pet/schema/*": [
+        "../../packages/schema/src/*"
+      ],
+      "@pocket-pet/core": [
+        "../../packages/core/src/index.ts"
+      ],
+      "@pocket-pet/core/*": [
+        "../../packages/core/src/*"
+      ],
+      "@pocket-pet/renderer": [
+        "../../packages/renderer/src/index.ts"
+      ],
+      "@pocket-pet/renderer/*": [
+        "../../packages/renderer/src/*"
+      ],
+      "@pocket-pet/sensor": [
+        "../../packages/sensor/src/index.ts"
+      ],
+      "@pocket-pet/sensor/*": [
+        "../../packages/sensor/src/*"
+      ],
+      "@pocket-pet/provider": [
+        "../../packages/provider/src/index.ts"
+      ],
+      "@pocket-pet/provider/*": [
+        "../../packages/provider/src/*"
+      ],
+      "@pocket-pet/storage": [
+        "../../packages/storage/src/index.ts"
+      ],
+      "@pocket-pet/storage/*": [
+        "../../packages/storage/src/*"
+      ]
+    },
+    "allowJs": true
+  },
+  "include": [
+    "next-env.d.ts",
+    "src/**/*",
+    ".next/types/**/*.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "dist",
+    ".next"
+  ]
+}

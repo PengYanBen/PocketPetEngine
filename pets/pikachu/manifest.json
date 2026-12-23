@@ -1,0 +1,12 @@
+{
+  "id": "pikachu",
+  "name": "Pikachu",
+  "version": "1.0.0",
+  "canvasSize": { "width": 64, "height": 64 },
+  "statsConfig": "config/stats.json",
+  "personalityConfig": "config/personality.json",
+  "behaviorsConfig": "config/behaviors.json",
+  "sensorRulesConfig": "config/sensor-rules.json",
+  "evolutionConfig": "config/evolution.json",
+  "animationsDir": "animations/"
+}

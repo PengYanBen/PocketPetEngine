@@ -1,0 +1,19 @@
+{
+  "name": "@pocket-pet/sensor",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*"
+  },
+  "dependencies": {
+    "@pocket-pet/shared": "workspace:*",
+    "@pocket-pet/schema": "workspace:*"
+  },
+  "scripts": {
+    "tsc": "tsc --noEmit"
+  }
+}

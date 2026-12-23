@@ -1,0 +1,25 @@
+{
+  "IDLE": {
+    "minDurationMs": 2000,
+    "maxDurationMs": 5000,
+    "transitionProbability": {
+      "LOOK_AROUND": 0.15,
+      "WALK": 0.3
+    }
+  },
+  "WALK": {
+    "minDurationMs": 3000,
+    "maxDurationMs": 8000,
+    "transitionProbability": {
+      "IDLE": 0.4,
+      "RUN": 0.1
+    }
+  },
+  "SLEEP": {
+    "minDurationMs": 10000,
+    "maxDurationMs": 30000,
+    "transitionProbability": {
+      "IDLE": 1.0
+    }
+  }
+}

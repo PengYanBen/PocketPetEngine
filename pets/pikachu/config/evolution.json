@@ -1,0 +1,4 @@
+{
+  "levelThresholds": [0, 100, 300, 600, 1000],
+  "maxLevel": 5
+}
