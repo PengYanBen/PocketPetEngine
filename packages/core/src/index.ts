@@ -1,4 +1,6 @@
 export { Vector2 } from './physics/Vector2';
+export { PhysicsWorld } from './physics/PhysicsWorld';
+export type { CollisionEvent, PhysicsWorldConfig } from './physics/PhysicsWorld';
 export { EventBus } from './events/EventBus';
 export { PetStats } from './stats/PetStats';
 export { PetPersonality } from './personality/PetPersonality';
@@ -6,3 +8,10 @@ export { FSM } from './fsm/FSM';
 export { PetBehavior } from './fsm/states';
 export { PetRuntime } from './runtime/PetRuntime';
 export type { PetState } from './runtime/types';
+export { AnimationController } from './animation/AnimationController';
+export { GestureRecognizer } from './gesture/GestureRecognizer';
+export type { GestureRecognizerConfig } from './gesture/GestureRecognizer';
+export { BehaviorSystem } from './behavior/BehaviorSystem';
+export type { BehaviorContext, BehaviorDefinition } from './behavior/BehaviorSystem';
+export { ErrorLogManager } from './logging/ErrorLogManager';
+export type { LogLevel, LogEntry } from './logging/ErrorLogManager';

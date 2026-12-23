@@ -54,4 +54,24 @@ export class Vector2 implements IVector2 {
     this.x = x;
     this.y = y;
   }
+
+  addInPlace(v: Vector2): void {
+    this.x += v.x;
+    this.y += v.y;
+  }
+
+  subInPlace(v: Vector2): void {
+    this.x -= v.x;
+    this.y -= v.y;
+  }
+
+  mulInPlace(scalar: number): void {
+    this.x *= scalar;
+    this.y *= scalar;
+  }
+
+  clampInPlace(min: Vector2, max: Vector2): void {
+    this.x = Math.max(min.x, Math.min(max.x, this.x));
+    this.y = Math.max(min.y, Math.min(max.y, this.y));
+  }
 }

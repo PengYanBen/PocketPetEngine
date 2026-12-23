@@ -1,36 +1,66 @@
 'use client';
 
 import { useRef, useState, useCallback, useEffect } from 'react';
-import { PetRuntime } from '@pocket-pet/core';
-import type { PetState } from '@pocket-pet/shared';
-import { UI_UPDATE_INTERVAL_MS } from '@pocket-pet/shared';
+import { PetRuntime, ErrorLogManager } from '@pocket-pet/core';
+import { MockSensorProvider } from '@pocket-pet/sensor';
+import type { PetState, SensorFrame, GestureEvent } from '@pocket-pet/shared';
+import { UI_UPDATE_INTERVAL_MS, CANVAS_LOGICAL_SIZE } from '@pocket-pet/shared';
+import type { LogEntry } from '@pocket-pet/core';
 
 export function usePetRuntime() {
   const runtimeRef = useRef<PetRuntime | null>(null);
+  const sensorProviderRef = useRef<MockSensorProvider | null>(null);
   const [state, setState] = useState<PetState | null>(null);
   const [paused, setPaused] = useState(false);
   const [events, setEvents] = useState<string[]>([]);
+  const [gestures, setGestures] = useState<GestureEvent[]>([]);
+  const [logs, setLogs] = useState<LogEntry[]>([]);
+  const [fps, setFps] = useState(60);
+  const [sensorFrame, setSensorFrame] = useState<SensorFrame | null>(null);
+  const fpsCounterRef = useRef({ frames: 0, lastUpdate: 0 });
 
-  // Initialize runtime once
   useEffect(() => {
     const runtime = new PetRuntime();
     runtime.initialize();
     runtimeRef.current = runtime;
 
+    const sensorProvider = new MockSensorProvider();
+    sensorProvider.start();
+    sensorProviderRef.current = sensorProvider;
+
+    // Subscribe to sensor frames
+    sensorProvider.onFrame((frame) => {
+      runtime.handleSensorFrame(frame);
+    });
+
     // Subscribe to events
-    runtime.eventBusInstance.on('gesture', (data: unknown) => {
-      setEvents(prev => [...prev.slice(-50), `Gesture: ${JSON.stringify(data).slice(0, 80)}`]);
+    runtime.eventBusInstance.on<GestureEvent>('gesture', (data) => {
+      setGestures(prev => [...prev.slice(-50), data]);
+      setEvents(prev => [...prev.slice(-50), `Gesture: ${data.gesture}`]);
     });
     runtime.eventBusInstance.on('interaction', (data: unknown) => {
-      setEvents(prev => [...prev.slice(-50), `Interaction: ${JSON.stringify(data).slice(0, 80)}`]);
+      const interaction = data as { type: string };
+      setEvents(prev => [...prev.slice(-50), `Interaction: ${interaction.type}`]);
     });
 
     // Set initial state
     setState(runtime.getState());
 
+    // Initial sensor frame
+    setSensorFrame(sensorProvider.getSensorFrame());
+
+    // Log polling
+    const logInterval = setInterval(() => {
+      const errorLog = runtime.errorLogInstance;
+      setLogs(errorLog.query({ limit: 50 }));
+    }, 1000);
+
     return () => {
+      clearInterval(logInterval);
+      sensorProvider.stop();
       runtime.dispose();
       runtimeRef.current = null;
+      sensorProviderRef.current = null;
     };
   }, []);
 
@@ -38,8 +68,18 @@ export function usePetRuntime() {
     setState(newState);
   }, []);
 
+  const handleFpsUpdate = useCallback((newFps: number) => {
+    setFps(newFps);
+  }, []);
+
   const togglePause = useCallback(() => {
-    setPaused(p => !p);
+    setPaused(p => {
+      const newPaused = !p;
+      if (runtimeRef.current) {
+        runtimeRef.current.setPaused(newPaused);
+      }
+      return newPaused;
+    });
   }, []);
 
   const reset = useCallback(() => {
@@ -47,16 +87,53 @@ export function usePetRuntime() {
       runtimeRef.current.initialize();
       setState(runtimeRef.current.getState());
       setEvents([]);
+      setGestures([]);
+    }
+  }, []);
+
+  const feed = useCallback(() => {
+    if (runtimeRef.current) {
+      runtimeRef.current.handleInteraction({ type: 'FEED' });
+    }
+  }, []);
+
+  const handleSensorFrameChange = useCallback((frame: Partial<SensorFrame>) => {
+    if (sensorProviderRef.current) {
+      sensorProviderRef.current.setSensorFrame(frame);
+      setSensorFrame(sensorProviderRef.current.getSensorFrame());
+    }
+  }, []);
+
+  const handlePresetTrigger = useCallback((frames: SensorFrame[]) => {
+    if (sensorProviderRef.current) {
+      sensorProviderRef.current.injectSequence(frames);
+    }
+  }, []);
+
+  const handleResetSensor = useCallback(() => {
+    if (sensorProviderRef.current) {
+      sensorProviderRef.current.resetToRest();
+      setSensorFrame(sensorProviderRef.current.getSensorFrame());
     }
   }, []);
 
   return {
     runtimeRef,
+    sensorProviderRef,
     state,
     paused,
     events,
+    gestures,
+    logs,
+    fps,
+    sensorFrame,
     handleStateUpdate,
+    handleFpsUpdate,
     togglePause,
     reset,
+    feed,
+    handleSensorFrameChange,
+    handlePresetTrigger,
+    handleResetSensor,
   };
 }

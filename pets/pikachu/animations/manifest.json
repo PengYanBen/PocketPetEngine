@@ -1,0 +1,112 @@
+{
+  "animations": [
+    {
+      "id": "idle",
+      "frames": [
+        "pets/pikachu/animations/idle/frame-0.svg",
+        "pets/pikachu/animations/idle/frame-1.svg",
+        "pets/pikachu/animations/idle/frame-2.svg",
+        "pets/pikachu/animations/idle/frame-3.svg"
+      ],
+      "fps": 6,
+      "loop": true,
+      "priority": 1,
+      "interruptible": true,
+      "nextAnimation": null,
+      "anchorX": 32,
+      "anchorY": 32
+    },
+    {
+      "id": "walk",
+      "frames": [
+        "pets/pikachu/animations/walk/frame-0.svg",
+        "pets/pikachu/animations/walk/frame-1.svg",
+        "pets/pikachu/animations/walk/frame-2.svg",
+        "pets/pikachu/animations/walk/frame-3.svg"
+      ],
+      "fps": 8,
+      "loop": true,
+      "priority": 2,
+      "interruptible": true,
+      "nextAnimation": null,
+      "anchorX": 32,
+      "anchorY": 32
+    },
+    {
+      "id": "run",
+      "frames": [
+        "pets/pikachu/animations/run/frame-0.svg",
+        "pets/pikachu/animations/run/frame-1.svg",
+        "pets/pikachu/animations/run/frame-2.svg",
+        "pets/pikachu/animations/run/frame-3.svg"
+      ],
+      "fps": 12,
+      "loop": true,
+      "priority": 3,
+      "interruptible": true,
+      "nextAnimation": null,
+      "anchorX": 32,
+      "anchorY": 32
+    },
+    {
+      "id": "eat",
+      "frames": [
+        "pets/pikachu/animations/eat/frame-0.svg",
+        "pets/pikachu/animations/eat/frame-1.svg",
+        "pets/pikachu/animations/eat/frame-2.svg"
+      ],
+      "fps": 6,
+      "loop": false,
+      "priority": 5,
+      "interruptible": false,
+      "nextAnimation": "idle",
+      "anchorX": 32,
+      "anchorY": 32
+    },
+    {
+      "id": "happy",
+      "frames": [
+        "pets/pikachu/animations/happy/frame-0.svg",
+        "pets/pikachu/animations/happy/frame-1.svg",
+        "pets/pikachu/animations/happy/frame-2.svg"
+      ],
+      "fps": 8,
+      "loop": false,
+      "priority": 5,
+      "interruptible": false,
+      "nextAnimation": "idle",
+      "anchorX": 32,
+      "anchorY": 32
+    },
+    {
+      "id": "sleep",
+      "frames": [
+        "pets/pikachu/animations/sleep/frame-0.svg",
+        "pets/pikachu/animations/sleep/frame-1.svg",
+        "pets/pikachu/animations/sleep/frame-2.svg"
+      ],
+      "fps": 4,
+      "loop": true,
+      "priority": 1,
+      "interruptible": true,
+      "nextAnimation": null,
+      "anchorX": 32,
+      "anchorY": 32
+    },
+    {
+      "id": "scared",
+      "frames": [
+        "pets/pikachu/animations/scared/frame-0.svg",
+        "pets/pikachu/animations/scared/frame-1.svg",
+        "pets/pikachu/animations/scared/frame-2.svg"
+      ],
+      "fps": 10,
+      "loop": false,
+      "priority": 5,
+      "interruptible": false,
+      "nextAnimation": "idle",
+      "anchorX": 32,
+      "anchorY": 32
+    }
+  ]
+}

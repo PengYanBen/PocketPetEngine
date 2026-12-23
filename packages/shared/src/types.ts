@@ -89,6 +89,8 @@ export interface AnimationDefinition {
   priority: number; // [0, 10]
   interruptible: boolean;
   nextAnimation: string | null;
+  anchorX?: number;
+  anchorY?: number;
 }
 
 // Pet stats
@@ -136,11 +138,28 @@ export interface PetState {
   lastUpdateTime: number;
 }
 
+// Physics object for physics engine
+export interface PhysicsObject {
+  id: string;
+  position: Vector2;
+  velocity: Vector2;
+  acceleration: Vector2;
+  mass: number;
+  gravityScale: number;
+  friction: number;
+  restitution: number;
+  collisionRadius: number;
+  type: 'pet' | 'food';
+}
+
 // Food object in the world
 export interface FoodObject {
   id: string;
   position: Vector2;
   velocity: Vector2;
+  acceleration: Vector2;
+  collisionRadius: number;
+  nutritionValue: number;
   state: FoodState;
   type: string;
 }

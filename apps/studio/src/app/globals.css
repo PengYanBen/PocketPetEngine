@@ -1,11 +1,19 @@
 :root {
-  --bg-primary: #1a1a2e;
-  --bg-secondary: #16213e;
-  --bg-tertiary: #0f3460;
-  --text-primary: #e0e0e0;
-  --text-secondary: #a0a0a0;
-  --accent: #e94560;
-  --border: #2a2a4a;
+  --bg-primary: #1e1e2e;
+  --bg-secondary: #181825;
+  --bg-tertiary: #313244;
+  --bg-accent: #45475a;
+  --text-primary: #cdd6f4;
+  --text-secondary: #a6adc8;
+  --text-muted: #6c7086;
+  --accent: #f38ba8;
+  --accent-green: #a6e3a1;
+  --accent-blue: #89b4fa;
+  --accent-yellow: #f9e2af;
+  --accent-red: #f38ba8;
+  --border: #313244;
+  --border-light: #45475a;
+  --shadow: rgba(0, 0, 0, 0.3);
 }
 
 * {
@@ -20,61 +28,165 @@ html, body {
   background: var(--bg-primary);
   color: var(--text-primary);
   font-family: 'Segoe UI', system-ui, sans-serif;
-  font-size: 14px;
+  font-size: 13px;
 }
 
-.studio-layout {
-  display: grid;
-  grid-template-columns: 240px 1fr 280px;
-  grid-template-rows: 100vh;
-  gap: 1px;
-  background: var(--border);
-  height: 100vh;
-}
-
-.left-panel {
-  background: var(--bg-secondary);
-  padding: 16px;
-  overflow-y: auto;
-}
-
-.center-panel {
-  background: var(--bg-primary);
+/* ===== App Layout ===== */
+.app-layout {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 16px;
+  height: 100vh;
+  width: 100vw;
 }
 
-.right-panel {
+.main-content {
+  display: grid;
+  grid-template-columns: 200px 1fr 280px;
+  flex: 1;
+  min-height: 0;
+  gap: 1px;
+  background: var(--border);
+}
+
+.sensor-lab-container {
+  height: 180px;
   background: var(--bg-secondary);
-  padding: 16px;
+  border-top: 1px solid var(--border);
+  overflow-y: auto;
+  padding: 8px 12px;
+}
+
+/* ===== Toolbar ===== */
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  height: 40px;
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border);
+  position: relative;
+  z-index: 10;
+}
+
+.toolbar-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.toolbar-title {
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--text-primary);
+}
+
+.toolbar-pet-name {
+  font-size: 12px;
+  color: var(--accent-yellow);
+  padding: 2px 8px;
+  background: rgba(249, 226, 175, 0.1);
+  border-radius: 4px;
+}
+
+.toolbar-status {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+
+.toolbar-status.running {
+  color: var(--accent-green);
+  background: rgba(166, 227, 161, 0.1);
+}
+
+.toolbar-status.paused {
+  color: var(--accent-red);
+  background: rgba(243, 139, 168, 0.1);
+}
+
+.toolbar-center {
+  display: flex;
+  align-items: center;
+}
+
+.toolbar-fps {
+  font-size: 11px;
+  color: var(--text-secondary);
+  font-family: 'Consolas', monospace;
+}
+
+.toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.toolbar-btn {
+  padding: 4px 10px;
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+  border: 1px solid var(--border-light);
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 11px;
+  transition: all 0.15s;
+}
+
+.toolbar-btn:hover {
+  background: var(--bg-accent);
+  border-color: var(--accent);
+}
+
+.settings-dropdown {
+  position: absolute;
+  top: 40px;
+  right: 16px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-light);
+  border-radius: 4px;
+  padding: 8px 12px;
+  min-width: 200px;
+  box-shadow: var(--shadow);
+}
+
+.settings-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 0;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+/* ===== Left Panel ===== */
+.left-panel {
+  background: var(--bg-secondary);
+  padding: 12px;
   overflow-y: auto;
 }
 
-.panel-title {
-  font-size: 12px;
+.panel-section-title {
+  font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 1px;
-  color: var(--text-secondary);
-  margin-bottom: 12px;
-  padding-bottom: 8px;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+  padding-bottom: 4px;
   border-bottom: 1px solid var(--border);
 }
 
 .pet-selector {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 
 .pet-card {
-  padding: 12px;
+  padding: 8px 10px;
   background: var(--bg-tertiary);
-  border-radius: 8px;
+  border-radius: 6px;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: all 0.15s;
   border: 2px solid transparent;
 }
 
@@ -84,65 +196,107 @@ html, body {
 
 .pet-card.active {
   border-color: var(--accent);
-  background: rgba(233, 69, 96, 0.15);
+  background: rgba(243, 139, 168, 0.15);
 }
 
 .pet-card-name {
   font-weight: 600;
-  font-size: 14px;
+  font-size: 13px;
 }
 
 .pet-card-id {
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.resource-list {
   font-size: 11px;
   color: var(--text-secondary);
 }
 
-.simulator-container {
+.resource-item {
+  padding: 3px 0;
+}
+
+/* ===== Center Panel ===== */
+.center-panel {
+  background: var(--bg-primary);
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 16px;
+  justify-content: center;
+  padding: 12px;
 }
 
 .simulator-canvas-wrapper {
   position: relative;
-  border: 2px solid var(--border);
+  border: 2px solid var(--border-light);
   border-radius: 8px;
   overflow: hidden;
   background: #000;
+  box-shadow: 0 4px 12px var(--shadow);
 }
 
-.simulator-controls {
+/* ===== Right Panel - Debug Tabs ===== */
+.right-panel {
+  background: var(--bg-secondary);
+  overflow-y: auto;
+}
+
+.debug-tab-system {
   display: flex;
-  gap: 8px;
+  flex-direction: column;
+  height: 100%;
 }
 
-.control-btn {
-  padding: 6px 16px;
+.tab-headers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px;
+  background: var(--border);
+  padding: 1px;
+}
+
+.tab-header {
+  flex: 1;
+  padding: 6px 4px;
   background: var(--bg-tertiary);
-  color: var(--text-primary);
-  border: 1px solid var(--border);
-  border-radius: 4px;
+  color: var(--text-secondary);
+  border: none;
   cursor: pointer;
-  font-size: 12px;
-  transition: all 0.2s;
+  font-size: 10px;
+  text-align: center;
+  transition: all 0.15s;
+  min-width: 0;
 }
 
-.control-btn:hover {
-  background: var(--accent);
-  border-color: var(--accent);
+.tab-header:hover {
+  background: var(--bg-accent);
 }
 
-.control-btn.active {
-  background: var(--accent);
-  border-color: var(--accent);
+.tab-header.active {
+  background: var(--bg-secondary);
+  color: var(--accent);
+  border-bottom: 2px solid var(--accent);
 }
 
+.tab-content {
+  flex: 1;
+  padding: 12px;
+  overflow-y: auto;
+}
+
+.tab-empty {
+  color: var(--text-muted);
+  font-size: 11px;
+  text-align: center;
+  padding: 20px 0;
+}
+
+/* ===== Status Tab ===== */
 .stats-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
-  margin-bottom: 16px;
 }
 
 .stat-item {
@@ -152,19 +306,19 @@ html, body {
 }
 
 .stat-label {
-  font-size: 10px;
+  font-size: 9px;
   text-transform: uppercase;
-  color: var(--text-secondary);
+  color: var(--text-muted);
 }
 
 .stat-value {
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--text-primary);
 }
 
 .stat-bar {
-  height: 4px;
+  height: 3px;
   background: var(--border);
   border-radius: 2px;
   overflow: hidden;
@@ -172,14 +326,40 @@ html, body {
 
 .stat-bar-fill {
   height: 100%;
-  background: var(--accent);
   transition: width 0.3s;
 }
 
-.event-log {
+/* ===== Debug Rows ===== */
+.debug-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 3px 0;
   font-size: 11px;
   color: var(--text-secondary);
-  max-height: 200px;
+  font-family: 'Consolas', monospace;
+}
+
+.debug-row span:last-child {
+  color: var(--text-primary);
+}
+
+.section-title {
+  font-size: 10px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-top: 12px;
+  margin-bottom: 6px;
+}
+
+/* ===== Event Log ===== */
+.event-log-section {
+  margin-top: 12px;
+}
+
+.event-log {
+  font-size: 10px;
+  color: var(--text-secondary);
+  max-height: 150px;
   overflow-y: auto;
   font-family: 'Consolas', monospace;
 }
@@ -189,15 +369,236 @@ html, body {
   border-bottom: 1px solid var(--border);
 }
 
-.debug-info {
-  font-size: 11px;
-  color: var(--text-secondary);
-  font-family: 'Consolas', monospace;
+/* ===== Gesture Log ===== */
+.gesture-log-section {
   margin-top: 12px;
 }
 
-.debug-info-row {
+.gesture-log {
+  font-size: 10px;
+  color: var(--text-secondary);
+  max-height: 120px;
+  overflow-y: auto;
+  font-family: 'Consolas', monospace;
+}
+
+.gesture-log-entry {
+  padding: 2px 0;
+  color: var(--accent-yellow);
+}
+
+/* ===== Log Entries ===== */
+.log-list {
+  font-size: 10px;
+  max-height: 300px;
+  overflow-y: auto;
+  font-family: 'Consolas', monospace;
+}
+
+.log-entry {
+  padding: 2px 0;
+  display: flex;
+  gap: 4px;
+  align-items: baseline;
+}
+
+.log-error {
+  color: var(--accent-red);
+}
+
+.log-warning {
+  color: var(--accent-yellow);
+}
+
+.log-info {
+  color: var(--text-secondary);
+}
+
+.log-time {
+  color: var(--text-muted);
+  font-size: 9px;
+}
+
+.log-level {
+  font-weight: 600;
+  font-size: 9px;
+}
+
+.log-module {
+  color: var(--accent-blue);
+  font-size: 9px;
+}
+
+.log-message {
+  flex: 1;
+  font-size: 10px;
+}
+
+/* ===== Sensor Lab Panel ===== */
+.sensor-lab-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sensor-params {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.sensor-param-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sensor-param-label {
+  font-size: 9px;
+  color: var(--text-muted);
+}
+
+.sensor-param-controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.sensor-slider {
+  flex: 1;
+  height: 4px;
+  -webkit-appearance: none;
+  appearance: none;
+  background: var(--border);
+  border-radius: 2px;
+  outline: none;
+}
+
+.sensor-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 10px;
+  height: 10px;
+  background: var(--accent);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.sensor-slider::-moz-range-thumb {
+  width: 10px;
+  height: 10px;
+  background: var(--accent);
+  border-radius: 50%;
+  cursor: pointer;
+  border: none;
+}
+
+.sensor-number-input {
+  width: 50px;
+  padding: 2px 4px;
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+  border: 1px solid var(--border-light);
+  border-radius: 3px;
+  font-size: 10px;
+  font-family: 'Consolas', monospace;
+}
+
+.sensor-reset-btn {
+  padding: 4px 12px;
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+  border: 1px solid var(--border-light);
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 11px;
+  align-self: flex-start;
+  margin-top: 4px;
+}
+
+.sensor-reset-btn:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+/* ===== Preset Buttons ===== */
+.preset-buttons {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+
+.preset-btn {
+  padding: 4px 6px;
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+  border: 1px solid var(--border-light);
+  border-radius: 3px;
+  cursor: pointer;
+  font-size: 10px;
+  transition: all 0.15s;
+}
+
+.preset-btn:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--bg-primary);
+}
+
+/* ===== Advanced Parameters ===== */
+.advanced-toggle {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 11px;
+  padding: 0;
+}
+
+.advanced-params {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 8px 0;
+}
+
+.advanced-param-row {
   display: flex;
   justify-content: space-between;
   padding: 2px 0;
+  font-size: 10px;
+  color: var(--text-secondary);
+}
+
+/* ===== Responsive ===== */
+@media (max-width: 1280px) {
+  .main-content {
+    grid-template-columns: 180px 1fr 240px;
+  }
+
+  .sensor-params {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .preset-buttons {
+    grid-template-columns: repeat(7, 1fr);
+  }
+}
+
+@media (max-width: 1024px) {
+  .main-content {
+    grid-template-columns: 160px 1fr 220px;
+  }
+
+  .sensor-params {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .preset-buttons {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .sensor-lab-container {
+    height: 220px;
+  }
 }

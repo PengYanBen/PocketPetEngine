@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <rect width="64" height="64" fill="#ffffff"/>
+  <!-- Body -->
+  <ellipse cx="32" cy="45" rx="14" ry="12" fill="#ffd700"/>
+  <!-- Head -->
+  <circle cx="32" cy="31" r="12" fill="#ffd700"/>
+  <!-- Left ear -->
+  <g transform="translate(24, 23) rotate(-5)">
+    <polygon points="0,0 -4,-12 4,-2" fill="#ffd700"/>
+    <polygon points="-2,-8 -4,-12 1,-6" fill="#000"/>
+  </g>
+  <!-- Right ear -->
+  <g transform="translate(40, 23) rotate(5)">
+    <polygon points="0,0 4,-12 -4,-2" fill="#ffd700"/>
+    <polygon points="2,-8 4,-12 -1,-6" fill="#000"/>
+  </g>
+  <!-- Eyes -->
+  <rect x="25" y="28.5" width="6" height="1.5" fill="#000"/>
+  <rect x="33" y="28.5" width="6" height="1.5" fill="#000"/>
+  <!-- Cheeks -->
+  <circle cx="22" cy="34" r="3" fill="#ff4444"/>
+  <circle cx="42" cy="34" r="3" fill="#ff4444"/>
+  <!-- Mouth -->
+  <ellipse cx="32" cy="34" rx="2" ry="3" fill="#000"/>
+  <!-- Arms -->
+  <ellipse cx="22" cy="43" rx="3" ry="5" fill="#ffd700" transform="rotate(15 22 43)"/>
+  <ellipse cx="42" cy="43" rx="3" ry="5" fill="#ffd700" transform="rotate(-15 42 43)"/>
+  <!-- Legs -->
+  <ellipse cx="26" cy="55" rx="4" ry="3" fill="#ffd700"/>
+  <ellipse cx="38" cy="55" rx="4" ry="3" fill="#ffd700"/>
+  <!-- Tail -->
+  <g transform="translate(46, 47) ">
+    <polygon points="0,0 6,-4 4,2 10,-2 6,4" fill="#ffd700"/>
+    <rect x="-2" y="-1" width="4" height="3" fill="#8b4513"/>
+  </g>
+  <circle cx="32" cy="38" r="3" fill="#e74c3c"/>
+  <text x="12" y="60" font-family="monospace" font-size="5" fill="#666">EAT-1</text>
+</svg>

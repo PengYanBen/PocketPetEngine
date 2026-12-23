@@ -3,37 +3,48 @@
 import { useRef, useEffect, useCallback } from 'react';
 import { CanvasRenderer } from '@pocket-pet/renderer';
 import { PetRuntime } from '@pocket-pet/core';
-import type { PetState, FoodObject } from '@pocket-pet/shared';
+import type { PetState } from '@pocket-pet/shared';
+import { CANVAS_LOGICAL_SIZE, UI_UPDATE_INTERVAL_MS } from '@pocket-pet/shared';
 
 interface SimulatorCanvasProps {
   runtimeRef: React.MutableRefObject<PetRuntime | null>;
   onStateUpdate: (state: PetState) => void;
+  onFpsUpdate: (fps: number) => void;
   paused: boolean;
 }
 
-export function SimulatorCanvas({ runtimeRef, onStateUpdate, paused }: SimulatorCanvasProps) {
+export function SimulatorCanvas({
+  runtimeRef,
+  onStateUpdate,
+  onFpsUpdate,
+  paused,
+}: SimulatorCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rendererRef = useRef<CanvasRenderer | null>(null);
   const animationFrameRef = useRef<number>(0);
   const lastTimeRef = useRef<number>(0);
   const lastUIUpdateRef = useRef<number>(0);
-  const foodsRef = useRef<FoodObject[]>([]);
+  const fpsCounterRef = useRef({ frames: 0, lastUpdate: 0 });
 
-  // Initialize renderer once
   useEffect(() => {
     if (!canvasRef.current) return;
 
     const renderer = new CanvasRenderer();
     renderer.initialize(canvasRef.current);
+
+    // Connect animation controller from runtime
+    if (runtimeRef.current) {
+      renderer.setAnimationController(runtimeRef.current.animationControllerInstance);
+    }
+
     rendererRef.current = renderer;
 
     return () => {
       renderer.dispose();
       rendererRef.current = null;
     };
-  }, []);
+  }, [runtimeRef]);
 
-  // Game loop - independent of React state updates
   useEffect(() => {
     if (paused) {
       if (animationFrameRef.current) {
@@ -58,10 +69,20 @@ export function SimulatorCanvas({ runtimeRef, onStateUpdate, paused }: Simulator
 
       // Render
       const state = runtime.getState();
-      renderer.render(state, foodsRef.current);
+      const foods = runtime.getFoods();
+      renderer.render(state, foods);
 
-      // Throttle UI updates to 200ms
-      if (timestamp - lastUIUpdateRef.current >= 200) {
+      // FPS counter
+      fpsCounterRef.current.frames++;
+      if (timestamp - fpsCounterRef.current.lastUpdate >= 1000) {
+        const currentFps = fpsCounterRef.current.frames;
+        fpsCounterRef.current.frames = 0;
+        fpsCounterRef.current.lastUpdate = timestamp;
+        onFpsUpdate(currentFps);
+      }
+
+      // Throttle UI updates
+      if (timestamp - lastUIUpdateRef.current >= UI_UPDATE_INTERVAL_MS) {
         lastUIUpdateRef.current = timestamp;
         onStateUpdate(state);
       }
@@ -77,65 +98,31 @@ export function SimulatorCanvas({ runtimeRef, onStateUpdate, paused }: Simulator
       }
       lastTimeRef.current = 0;
     };
-  }, [paused, runtimeRef, onStateUpdate]);
+  }, [paused, runtimeRef, onStateUpdate, onFpsUpdate]);
 
-  const handleCanvasClick = useCallback((e: React.MouseEvent<HTMLCanvasElement>) => {
-    const runtime = runtimeRef.current;
-    if (!runtime || !canvasRef.current) return;
+  const handleCanvasClick = useCallback(
+    (e: React.MouseEvent<HTMLCanvasElement>) => {
+      const runtime = runtimeRef.current;
+      if (!runtime || !canvasRef.current) return;
 
-    const rect = canvasRef.current.getBoundingClientRect();
-    const scaleX = 240 / rect.width;
-    const scaleY = 240 / rect.height;
-    const x = (e.clientX - rect.left) * scaleX;
-    const y = (e.clientY - rect.top) * scaleY;
+      const rect = canvasRef.current.getBoundingClientRect();
+      const scaleX = CANVAS_LOGICAL_SIZE.width / rect.width;
+      const scaleY = CANVAS_LOGICAL_SIZE.height / rect.height;
+      const x = (e.clientX - rect.left) * scaleX;
+      const y = (e.clientY - rect.top) * scaleY;
 
-    runtime.handleInteraction({ type: 'PET', position: { x, y } });
-  }, [runtimeRef]);
+      runtime.handleInteraction({ type: 'PET', position: { x, y } });
+    },
+    [runtimeRef]
+  );
 
   return (
-    <div className="simulator-container">
-      <div className="simulator-canvas-wrapper">
-        <canvas
-          ref={canvasRef}
-          onClick={handleCanvasClick}
-          style={{ display: 'block', imageRendering: 'pixelated' }}
-        />
-      </div>
-      <div className="simulator-controls">
-        <button
-          className={`control-btn ${!paused ? 'active' : ''}`}
-          onClick={() => {/* controlled by parent */}}
-        >
-          {paused ? 'Resume' : 'Pause'}
-        </button>
-        <button
-          className="control-btn"
-          onClick={() => {
-            const runtime = runtimeRef.current;
-            if (runtime) {
-              runtime.initialize();
-            }
-          }}
-        >
-          Reset
-        </button>
-        <button
-          className="control-btn"
-          onClick={() => {
-            // Spawn food at random position
-            const food: FoodObject = {
-              id: `food-${Date.now()}`,
-              position: { x: Math.random() * 200 + 20, y: 20 },
-              velocity: { x: 0, y: 0 },
-              state: 'FALLING' as never,
-              type: 'apple',
-            };
-            foodsRef.current = [...foodsRef.current, food];
-          }}
-        >
-          Feed
-        </button>
-      </div>
+    <div className="simulator-canvas-wrapper">
+      <canvas
+        ref={canvasRef}
+        onClick={handleCanvasClick}
+        style={{ display: 'block', imageRendering: 'pixelated' }}
+      />
     </div>
   );
 }

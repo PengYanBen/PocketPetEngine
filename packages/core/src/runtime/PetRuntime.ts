@@ -1,11 +1,16 @@
-import { PetBehavior, CANVAS_LOGICAL_SIZE, DEFAULT_STATS, DEFAULT_PERSONALITY } from '@pocket-pet/shared';
-import type { PetTemplateManifest, GestureEvent } from '@pocket-pet/shared';
+import { PetBehavior, InteractionType, CANVAS_LOGICAL_SIZE, DEFAULT_STATS, DEFAULT_PERSONALITY } from '@pocket-pet/shared';
+import type { PetState, PetStats as IPetStats, PetPersonality as IPetPersonality, SensorFrame, GestureEvent, FoodObject, PhysicsObject } from '@pocket-pet/shared';
 import { Vector2 } from '../physics/Vector2';
 import { EventBus } from '../events/EventBus';
 import { PetStats } from '../stats/PetStats';
 import { PetPersonality } from '../personality/PetPersonality';
 import { FSM } from '../fsm/FSM';
-import type { PetState } from './types';
+import { PhysicsWorld } from '../physics/PhysicsWorld';
+import { AnimationController } from '../animation/AnimationController';
+import { GestureRecognizer } from '../gesture/GestureRecognizer';
+import { BehaviorSystem } from '../behavior/BehaviorSystem';
+import { ErrorLogManager } from '../logging/ErrorLogManager';
+import type { BehaviorContext } from '../behavior/BehaviorSystem';
 
 export class PetRuntime {
   private position = new Vector2(CANVAS_LOGICAL_SIZE.width / 2, CANVAS_LOGICAL_SIZE.height / 2);
@@ -14,48 +19,353 @@ export class PetRuntime {
   private personality: PetPersonality = new PetPersonality();
   private fsm = new FSM();
   private eventBus = new EventBus();
+  private physicsWorld = new PhysicsWorld();
+  private animationController = new AnimationController();
+  private gestureRecognizer = new GestureRecognizer();
+  private behaviorSystem = new BehaviorSystem();
+  private errorLog = new ErrorLogManager();
   private currentAnimation = 'idle';
   private lastUpdateTime = 0;
   private initialized = false;
+  private paused = false;
+  private petPhysicsId = 'pet';
+  private foods: FoodObject[] = [];
 
   get eventBusInstance(): EventBus {
     return this.eventBus;
   }
 
-  initialize(template?: PetTemplateManifest): void {
+  get physicsWorldInstance(): PhysicsWorld {
+    return this.physicsWorld;
+  }
+
+  get animationControllerInstance(): AnimationController {
+    return this.animationController;
+  }
+
+  get gestureRecognizerInstance(): GestureRecognizer {
+    return this.gestureRecognizer;
+  }
+
+  get behaviorSystemInstance(): BehaviorSystem {
+    return this.behaviorSystem;
+  }
+
+  get errorLogInstance(): ErrorLogManager {
+    return this.errorLog;
+  }
+
+  get fsmInstance(): FSM {
+    return this.fsm;
+  }
+
+  initialize(): void {
+    this.errorLog.initialize();
+    this.errorLog.info('PetRuntime', 'Initializing PetRuntime');
+
     this.position = new Vector2(CANVAS_LOGICAL_SIZE.width / 2, CANVAS_LOGICAL_SIZE.height / 2);
     this.velocity = new Vector2(0, 0);
     this.stats = new PetStats();
     this.personality = new PetPersonality();
-    this.fsm = new FSM();
+    this.fsm.reset();
+    this.behaviorSystem.initialize();
+    this.gestureRecognizer.initialize();
+    this.animationController.stop();
+    this.foods = [];
     this.currentAnimation = 'idle';
     this.lastUpdateTime = performance.now();
-    this.initialized = true;
+    this.paused = false;
 
-    if (template) {
-      // Load template-specific configuration
-      // P1.1: minimal - just validate the template exists
-    }
+    // Initialize physics world
+    this.physicsWorld.initialize(CANVAS_LOGICAL_SIZE.width, CANVAS_LOGICAL_SIZE.height, CANVAS_LOGICAL_SIZE.height - 20);
+
+    // Add pet as physics object
+    const petObj: PhysicsObject = {
+      id: this.petPhysicsId,
+      position: { x: this.position.x, y: this.position.y },
+      velocity: { x: 0, y: 0 },
+      acceleration: { x: 0, y: 0 },
+      mass: 1.0,
+      gravityScale: 0, // Pet is not affected by gravity by default
+      friction: 0.9,
+      restitution: 0.2,
+      collisionRadius: 14,
+      type: 'pet',
+    };
+    this.physicsWorld.addObject(petObj);
+
+    // Setup collision handler for pet-food collision
+    this.physicsWorld.onCollision((event) => {
+      let petObj: PhysicsObject | null = null;
+      let foodObj: PhysicsObject | null = null;
+
+      if (event.objectA.type === 'pet' && event.objectB.type === 'food') {
+        petObj = event.objectA;
+        foodObj = event.objectB;
+      } else if (event.objectB.type === 'pet' && event.objectA.type === 'food') {
+        petObj = event.objectB;
+        foodObj = event.objectA;
+      }
+
+      if (petObj && foodObj) {
+        this.handleFoodCollision(foodObj.id);
+      }
+    });
+
+    // Setup behavior change callback to sync animation
+    this.behaviorSystem.onBehaviorChange((behavior, previous) => {
+      this.errorLog.info('PetRuntime', `Behavior: ${previous} → ${behavior}`);
+      this.fsm.transitionTo(behavior);
+      this.syncAnimationToBehavior(behavior);
+    });
+
+    // Setup gesture event routing
+    this.eventBus.on<GestureEvent>('gesture', (event) => {
+      this.handleGestureInternal(event);
+    });
+
+    // Setup interaction event routing
+    this.eventBus.on('interaction', (data: unknown) => {
+      this.handleInteractionInternal(data as { type: InteractionType; position?: Vector2 });
+    });
+
+    this.initialized = true;
+    this.errorLog.info('PetRuntime', 'PetRuntime initialized successfully');
   }
 
   update(deltaTime: number): void {
-    if (!this.initialized) return;
+    if (!this.initialized || this.paused) return;
 
-    // P1.1: basic stats decay (IDLE rates)
-    this.stats.decay(0.5, 0.3, 0.2, deltaTime / 1000);
+    // Update physics world (fixed timestep internally)
+    this.physicsWorld.update(deltaTime);
+
+    // Sync pet position from physics
+    const petObj = this.physicsWorld.getObject(this.petPhysicsId);
+    if (petObj) {
+      this.position.set(petObj.position.x, petObj.position.y);
+      this.velocity.set(petObj.velocity.x, petObj.velocity.y);
+    }
+
+    // Update behavior system
+    const context: BehaviorContext = {
+      stats: this.stats,
+      personality: this.personality,
+      position: { x: this.position.x, y: this.position.y },
+      velocity: { x: this.velocity.x, y: this.velocity.y },
+      deltaTime,
+    };
+    this.behaviorSystem.update(deltaTime, context);
+
+    // Sync velocity back to physics from behavior
+    if (petObj) {
+      petObj.velocity.x = this.velocity.x;
+      petObj.velocity.y = this.velocity.y;
+    }
+
+    // Update animation controller
+    this.animationController.update(deltaTime);
+
+    // Update food states
+    this.updateFoods(deltaTime);
+
     this.lastUpdateTime = performance.now();
   }
 
+  handleSensorFrame(frame: SensorFrame): void {
+    if (!this.initialized || this.paused) return;
+
+    // Process through gesture recognizer
+    const gesture = this.gestureRecognizer.processFrame(frame);
+    if (gesture) {
+      this.eventBus.emit('gesture', gesture);
+    }
+
+    // Apply tilt to physics world
+    this.physicsWorld.setGravityDirection(frame.roll, frame.pitch);
+  }
+
   handleGesture(event: GestureEvent): void {
-    if (!this.initialized) return;
-    // P1.1: log only, no complex behavior
     this.eventBus.emit('gesture', event);
   }
 
-  handleInteraction(event: { type: string; position?: Vector2 }): void {
-    if (!this.initialized) return;
-    // P1.1: log only, no complex behavior
+  private handleGestureInternal(event: GestureEvent): void {
+    const context: BehaviorContext = {
+      stats: this.stats,
+      personality: this.personality,
+      position: { x: this.position.x, y: this.position.y },
+      velocity: { x: this.velocity.x, y: this.velocity.y },
+      deltaTime: 0,
+    };
+
+    switch (event.gesture) {
+      case 'SHAKE_LIGHT':
+      case 'SHAKE_MEDIUM':
+        this.behaviorSystem.triggerBehavior(PetBehavior.SCARED, context);
+        break;
+      case 'SHAKE_STRONG':
+        this.behaviorSystem.triggerBehavior(PetBehavior.DIZZY, context);
+        break;
+      case 'TILT_LEFT':
+      case 'TILT_RIGHT':
+      case 'TILT_FORWARD':
+      case 'TILT_BACKWARD':
+        // Tilt affects physics, pet may slide
+        break;
+      case 'TAP_LIGHT':
+        this.behaviorSystem.triggerBehavior(PetBehavior.PETTED, context);
+        break;
+      case 'TAP_HARD':
+        this.behaviorSystem.triggerBehavior(PetBehavior.SCARED, context);
+        break;
+      case 'FLIP':
+        this.behaviorSystem.triggerBehavior(PetBehavior.DIZZY, context);
+        break;
+      case 'LIFT_UP':
+        this.behaviorSystem.triggerBehavior(PetBehavior.SCARED, context);
+        break;
+      case 'PUT_DOWN':
+        this.behaviorSystem.triggerBehavior(PetBehavior.IDLE, context);
+        break;
+      case 'STILL':
+        // No action needed
+        break;
+    }
+  }
+
+  handleInteraction(event: { type: InteractionType; position?: Vector2 }): void {
     this.eventBus.emit('interaction', event);
+  }
+
+  private handleInteractionInternal(event: { type: InteractionType; position?: Vector2 }): void {
+    const context: BehaviorContext = {
+      stats: this.stats,
+      personality: this.personality,
+      position: { x: this.position.x, y: this.position.y },
+      velocity: { x: this.velocity.x, y: this.velocity.y },
+      deltaTime: 0,
+    };
+
+    if (event.type === InteractionType.PET) {
+      this.behaviorSystem.triggerBehavior(PetBehavior.PETTED, context);
+    } else if (event.type === InteractionType.FEED) {
+      this.spawnFood();
+    }
+  }
+
+  private spawnFood(): void {
+    const foodId = `food-${Date.now()}`;
+    const foodX = Math.random() * (CANVAS_LOGICAL_SIZE.width - 40) + 20;
+    const foodY = 10;
+
+    const foodObj: PhysicsObject = {
+      id: foodId,
+      position: { x: foodX, y: foodY },
+      velocity: { x: 0, y: 0 },
+      acceleration: { x: 0, y: 0 },
+      mass: 0.3,
+      gravityScale: 1.0,
+      friction: 0.7,
+      restitution: 0.4,
+      collisionRadius: 4,
+      type: 'food',
+    };
+    this.physicsWorld.addObject(foodObj);
+
+    const food: FoodObject = {
+      id: foodId,
+      position: { x: foodX, y: foodY },
+      velocity: { x: 0, y: 0 },
+      acceleration: { x: 0, y: 0 },
+      collisionRadius: 4,
+      nutritionValue: 15,
+      state: 'FALLING' as never,
+      type: 'apple',
+    };
+    this.foods.push(food);
+    this.errorLog.info('PetRuntime', `Spawned food ${foodId} at (${foodX}, ${foodY})`);
+  }
+
+  private handleFoodCollision(foodId: string): void {
+    const context: BehaviorContext = {
+      stats: this.stats,
+      personality: this.personality,
+      position: { x: this.position.x, y: this.position.y },
+      velocity: { x: this.velocity.x, y: this.velocity.y },
+      deltaTime: 0,
+    };
+
+    // Trigger EAT behavior
+    this.behaviorSystem.triggerBehavior(PetBehavior.EAT, context);
+
+    // Increase satiety
+    const foodIndex = this.foods.findIndex(f => f.id === foodId);
+    if (foodIndex >= 0) {
+      const food = this.foods[foodIndex];
+      this.stats.satiety = Math.min(100, this.stats.satiety + food.nutritionValue);
+      this.foods.splice(foodIndex, 1);
+    }
+
+    // Remove food from physics world
+    this.physicsWorld.removeObject(foodId);
+
+    this.errorLog.info('PetRuntime', `Pet ate food ${foodId}, satiety increased`);
+  }
+
+  private updateFoods(deltaTime: number): void {
+    for (let i = this.foods.length - 1; i >= 0; i--) {
+      const food = this.foods[i];
+      const physicsObj = this.physicsWorld.getObject(food.id);
+      if (physicsObj) {
+        food.position.x = physicsObj.position.x;
+        food.position.y = physicsObj.position.y;
+        food.velocity.x = physicsObj.velocity.x;
+        food.velocity.y = physicsObj.velocity.y;
+      }
+
+      // Update food state based on physics
+      if (food.velocity.y < 0.5 && food.velocity.y > -0.5 && food.velocity.x < 0.5 && food.velocity.x > -0.5) {
+        food.state = 'ROLLING' as never;
+      }
+
+      // Remove food that's been around too long (30 seconds)
+      // This is tracked by the food being in the list
+    }
+  }
+
+  private syncAnimationToBehavior(behavior: PetBehavior): void {
+    const animationMap: Record<PetBehavior, string> = {
+      IDLE: 'idle',
+      LOOK_AROUND: 'idle',
+      WALK: 'walk',
+      RUN: 'run',
+      JUMP: 'idle',
+      EAT: 'eat',
+      SLEEP: 'sleep',
+      SCARED: 'scared',
+      DIZZY: 'idle',
+      HAPPY: 'happy',
+      ANGRY: 'idle',
+      PETTED: 'happy',
+    };
+
+    const animId = animationMap[behavior] || 'idle';
+    if (this.animationController.hasAnimation(animId)) {
+      this.animationController.play(animId);
+    }
+    this.currentAnimation = animId;
+  }
+
+  setPaused(paused: boolean): void {
+    this.paused = paused;
+    if (paused) {
+      this.animationController.pause();
+    } else {
+      this.animationController.resume();
+    }
+  }
+
+  isPaused(): boolean {
+    return this.paused;
   }
 
   getState(): PetState {
@@ -70,12 +380,22 @@ export class PetRuntime {
     };
   }
 
+  getFoods(): FoodObject[] {
+    return [...this.foods];
+  }
+
   save(): Promise<void> {
+    this.errorLog.info('PetRuntime', 'Saving state (stub - IndexedDB integration pending)');
     return Promise.resolve();
   }
 
   dispose(): void {
     this.eventBus.clear();
+    this.physicsWorld.reset();
+    this.animationController.stop();
+    this.gestureRecognizer.reset();
+    this.behaviorSystem.reset();
+    this.errorLog.dispose();
     this.initialized = false;
   }
 }
