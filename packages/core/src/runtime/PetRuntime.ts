@@ -9,7 +9,7 @@ import { PhysicsWorld } from '../physics/PhysicsWorld';
 import { AnimationController } from '../animation/AnimationController';
 import { GestureRecognizer } from '../gesture/GestureRecognizer';
 import { BehaviorSystem } from '../behavior/BehaviorSystem';
-import { ACTION_PHYSICS_PRESETS, buildShakeBursts, resolvePresetKey } from '../physics/ActionPhysicsPresets';
+import { ACTION_PHYSICS_PRESETS, resolvePresetKey } from '../physics/ActionPhysicsPresets';
 import type { ShakePhysicsConfig } from '../physics/ActionPhysicsPresets';
 import { ErrorLogManager } from '../logging/ErrorLogManager';
 import { PetBridge } from '../bridge/PetBridge';
@@ -359,7 +359,17 @@ export class PetRuntime {
     this.shakeTimer = cfg.durationSec;
     pet.gravityScale = cfg.gravityScale;
     pet.restitution = cfg.restitution;
-    this.burstQueue = buildShakeBursts(cfg);
+    // PHYSICAL launch: give ONE strong initial throw (up-diagonal) at trigger time, then let
+    // the pet only change direction when it truly rebounds off a wall (restitution) or gravity
+    // acts. (Previously a burstQueue injected random impulses in mid-air, which made the pet
+    // "reflect" in open space — unphysical.) Direction changes now happen only on wall contact.
+    const speed = cfg.speed;
+    const side = Math.random() < 0.5 ? -1 : 1;
+    const angle = -Math.PI / 2 + side * (Math.PI / 4) + (Math.random() - 0.5) * 0.2;
+    pet.velocity.x = Math.cos(angle) * speed;
+    pet.velocity.y = Math.sin(angle) * speed;
+    pet.angularVelocity = (Math.random() > 0.5 ? 1 : -1) * 8;
+    this.burstQueue = [];
     const ctx = this.buildBehaviorContext(0);
     this.behaviorSystem.triggerBehavior(cfg.mode as PetBehavior, ctx);
   }
