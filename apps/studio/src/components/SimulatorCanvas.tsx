@@ -39,7 +39,18 @@ export function SimulatorCanvas({
 
     rendererRef.current = renderer;
 
+    // ResizeObserver for responsive canvas sizing
+    const resizeObserver = new ResizeObserver(() => {
+      if (canvasRef.current && rendererRef.current) {
+        rendererRef.current.updateDisplaySize(canvasRef.current);
+      }
+    });
+    if (canvasRef.current.parentElement) {
+      resizeObserver.observe(canvasRef.current.parentElement);
+    }
+
     return () => {
+      resizeObserver.disconnect();
       renderer.dispose();
       rendererRef.current = null;
     };
@@ -70,7 +81,7 @@ export function SimulatorCanvas({
       // Render
       const state = runtime.getState();
       const foods = runtime.getFoods();
-      renderer.render(state, foods);
+      renderer.render(state, foods, deltaTime);
 
       // FPS counter
       fpsCounterRef.current.frames++;
@@ -117,7 +128,7 @@ export function SimulatorCanvas({
   );
 
   return (
-    <div className="simulator-canvas-wrapper">
+    <div className="simulator-canvas-wrapper" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', width: '100%', height: '100%' }}>
       <canvas
         ref={canvasRef}
         onClick={handleCanvasClick}

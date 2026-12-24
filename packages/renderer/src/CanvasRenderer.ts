@@ -9,6 +9,7 @@ export class CanvasRenderer {
   private scale = 1;
   private animationController: AnimationController | null = null;
   private loadAnimTime = 0;
+  private renderTime = 0;
 
   initialize(canvas: HTMLCanvasElement, logicalSize?: Size): void {
     this.canvas = canvas;
@@ -17,10 +18,7 @@ export class CanvasRenderer {
     canvas.width = this.logicalSize.width;
     canvas.height = this.logicalSize.height;
 
-    const displaySize = 480;
-    canvas.style.width = `${displaySize}px`;
-    canvas.style.height = `${displaySize}px`;
-    this.scale = displaySize / this.logicalSize.width;
+    this.updateDisplaySize(canvas);
 
     const ctx = canvas.getContext('2d');
     if (!ctx) {
@@ -30,6 +28,37 @@ export class CanvasRenderer {
     ctx.imageSmoothingEnabled = false;
   }
 
+  /**
+   * Update canvas display size to fit container while maintaining
+   * an integer scale ratio for crisp pixel-art rendering.
+   */
+  updateDisplaySize(canvas: HTMLCanvasElement): void {
+    const parent = canvas.parentElement;
+    if (!parent) {
+      const displaySize = 480;
+      canvas.style.width = `${displaySize}px`;
+      canvas.style.height = `${displaySize}px`;
+      this.scale = displaySize / this.logicalSize.width;
+      return;
+    }
+
+    const maxSize = Math.min(parent.clientWidth, parent.clientHeight);
+    if (maxSize <= 0) {
+      const displaySize = 480;
+      canvas.style.width = `${displaySize}px`;
+      canvas.style.height = `${displaySize}px`;
+      this.scale = displaySize / this.logicalSize.width;
+      return;
+    }
+
+    // Use integer scale for crisp pixels, at least 1x
+    const intScale = Math.max(1, Math.floor(maxSize / this.logicalSize.width));
+    const displaySize = intScale * this.logicalSize.width;
+    canvas.style.width = `${displaySize}px`;
+    canvas.style.height = `${displaySize}px`;
+    this.scale = intScale;
+  }
+
   setAnimationController(controller: AnimationController): void {
     this.animationController = controller;
   }
@@ -37,6 +66,7 @@ export class CanvasRenderer {
   render(state: PetState, foods: FoodObject[] = [], deltaTimeMs = 16): void {
     if (!this.ctx || !this.canvas) return;
 
+    this.renderTime += deltaTimeMs;
     const ctx = this.ctx;
     const w = this.logicalSize.width;
     const h = this.logicalSize.height;
@@ -44,38 +74,103 @@ export class CanvasRenderer {
     // Clear canvas
     ctx.clearRect(0, 0, w, h);
 
-    // Draw background - grass field
-    ctx.fillStyle = '#7ec850';
-    ctx.fillRect(0, 0, w, h);
+    // === Scene Layer 1: Sky gradient ===
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, h - 20);
+    skyGrad.addColorStop(0, '#87ceeb');
+    skyGrad.addColorStop(0.6, '#a8d8a0');
+    skyGrad.addColorStop(1, '#7ec850');
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, w, h - 20);
 
-    // Draw ground area
+    // === Scene Layer 2: Clouds ===
+    this.drawClouds(ctx, w);
+
+    // === Scene Layer 3: Ground ===
     const groundY = h - 20;
     ctx.fillStyle = '#5da840';
     ctx.fillRect(0, groundY, w, 20);
 
-    // Draw subtle grid
-    ctx.strokeStyle = 'rgba(255,255,255,0.05)';
-    ctx.lineWidth = 0.5;
-    for (let i = 0; i <= w; i += 24) {
-      ctx.beginPath();
-      ctx.moveTo(i, 0);
-      ctx.lineTo(i, h);
-      ctx.stroke();
-    }
-    for (let i = 0; i <= h; i += 24) {
-      ctx.beginPath();
-      ctx.moveTo(0, i);
-      ctx.lineTo(w, i);
-      ctx.stroke();
+    // Ground texture - grass tufts
+    ctx.fillStyle = '#4a9036';
+    for (let i = 0; i < w; i += 8) {
+      const tuftH = 2 + ((i * 7) % 3);
+      ctx.fillRect(i, groundY, 2, tuftH);
+      ctx.fillRect(i + 4, groundY, 1, tuftH + 1);
     }
 
-    // Draw food objects
+    // Ground top edge highlight
+    ctx.fillStyle = '#6db84e';
+    ctx.fillRect(0, groundY, w, 2);
+
+    // === Scene Layer 4: Food shadows ===
+    for (const food of foods) {
+      this.drawFoodShadow(ctx, food, groundY);
+    }
+
+    // === Scene Layer 5: Pet shadow ===
+    this.drawPetShadow(ctx, state, groundY);
+
+    // === Scene Layer 6: Food objects ===
     for (const food of foods) {
       this.drawFood(ctx, food);
     }
 
-    // Draw pet character
+    // === Scene Layer 7: Pet character ===
     this.drawPet(ctx, state, deltaTimeMs);
+  }
+
+  private drawClouds(ctx: CanvasRenderingContext2D, w: number): void {
+    // Two slowly drifting clouds
+    const cloudOffset = (this.renderTime * 0.005) % (w + 40);
+
+    this.drawCloud(ctx, ((20 + cloudOffset) % (w + 40)) - 20, 30);
+    this.drawCloud(ctx, ((120 + cloudOffset * 0.7) % (w + 40)) - 20, 50);
+  }
+
+  private drawCloud(ctx: CanvasRenderingContext2D, x: number, y: number): void {
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+    ctx.beginPath();
+    ctx.arc(x, y, 8, 0, Math.PI * 2);
+    ctx.arc(x + 8, y - 2, 6, 0, Math.PI * 2);
+    ctx.arc(x + 14, y, 7, 0, Math.PI * 2);
+    ctx.arc(x + 6, y + 3, 5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  private drawPetShadow(
+    ctx: CanvasRenderingContext2D,
+    state: PetState,
+    groundY: number,
+  ): void {
+    // Shadow on the ground beneath the pet
+    const shadowY = groundY + 2;
+    const distFromGround = Math.max(0, groundY - state.position.y);
+    // Shadow gets smaller when pet is higher (jumping)
+    const shadowScale = Math.max(0.3, 1 - distFromGround / 100);
+    const shadowW = 14 * shadowScale;
+    const shadowH = 3 * shadowScale;
+
+    ctx.fillStyle = `rgba(0, 0, 0, ${0.25 * shadowScale})`;
+    ctx.beginPath();
+    ctx.ellipse(state.position.x, shadowY, shadowW, shadowH, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  private drawFoodShadow(
+    ctx: CanvasRenderingContext2D,
+    food: FoodObject,
+    groundY: number,
+  ): void {
+    const shadowY = groundY + 2;
+    const distFromGround = Math.max(0, groundY - food.position.y);
+    const shadowScale = Math.max(0.3, 1 - distFromGround / 100);
+    const shadowW = 4 * shadowScale;
+    const shadowH = 1.5 * shadowScale;
+
+    ctx.fillStyle = `rgba(0, 0, 0, ${0.2 * shadowScale})`;
+    ctx.beginPath();
+    ctx.ellipse(food.position.x, shadowY, shadowW, shadowH, 0, 0, Math.PI * 2);
+    ctx.fill();
   }
 
   private drawPet(ctx: CanvasRenderingContext2D, state: PetState, deltaTimeMs: number): void {
@@ -158,13 +253,13 @@ export class CanvasRenderer {
     const x = food.position.x;
     const y = food.position.y;
 
-    // Apple
+    // Apple body
     ctx.fillStyle = '#e74c3c';
     ctx.beginPath();
     ctx.arc(x, y, 4, 0, Math.PI * 2);
     ctx.fill();
 
-    // Shine
+    // Apple shine
     ctx.fillStyle = '#ff6b6b';
     ctx.beginPath();
     ctx.arc(x - 1, y - 1, 1.5, 0, Math.PI * 2);
@@ -173,6 +268,12 @@ export class CanvasRenderer {
     // Stem
     ctx.fillStyle = '#27ae60';
     ctx.fillRect(x - 0.5, y - 5, 1, 2);
+
+    // Leaf
+    ctx.fillStyle = '#2ecc71';
+    ctx.beginPath();
+    ctx.ellipse(x + 1.5, y - 4, 1.5, 0.8, -0.5, 0, Math.PI * 2);
+    ctx.fill();
   }
 
   dispose(): void {
