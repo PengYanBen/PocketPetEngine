@@ -49,6 +49,21 @@
       "anchorY": 32
     },
     {
+      "id": "jump",
+      "frames": [
+        "pets/pikachu/animations/jump/frame-0.svg",
+        "pets/pikachu/animations/jump/frame-1.svg",
+        "pets/pikachu/animations/jump/frame-2.svg"
+      ],
+      "fps": 8,
+      "loop": false,
+      "priority": 5,
+      "interruptible": false,
+      "nextAnimation": "idle",
+      "anchorX": 32,
+      "anchorY": 32
+    },
+    {
       "id": "eat",
       "frames": [
         "pets/pikachu/animations/eat/frame-0.svg",
@@ -101,6 +116,21 @@
         "pets/pikachu/animations/scared/frame-2.svg"
       ],
       "fps": 10,
+      "loop": false,
+      "priority": 5,
+      "interruptible": false,
+      "nextAnimation": "idle",
+      "anchorX": 32,
+      "anchorY": 32
+    },
+    {
+      "id": "dizzy",
+      "frames": [
+        "pets/pikachu/animations/dizzy/frame-0.svg",
+        "pets/pikachu/animations/dizzy/frame-1.svg",
+        "pets/pikachu/animations/dizzy/frame-2.svg"
+      ],
+      "fps": 6,
       "loop": false,
       "priority": 5,
       "interruptible": false,

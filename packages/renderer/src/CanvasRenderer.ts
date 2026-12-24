@@ -8,7 +8,7 @@ export class CanvasRenderer {
   private logicalSize: Size = CANVAS_LOGICAL_SIZE;
   private scale = 1;
   private animationController: AnimationController | null = null;
-  private usePlaceholder = true;
+  private loadAnimTime = 0;
 
   initialize(canvas: HTMLCanvasElement, logicalSize?: Size): void {
     this.canvas = canvas;
@@ -32,10 +32,9 @@ export class CanvasRenderer {
 
   setAnimationController(controller: AnimationController): void {
     this.animationController = controller;
-    this.usePlaceholder = false;
   }
 
-  render(state: PetState, foods: FoodObject[] = []): void {
+  render(state: PetState, foods: FoodObject[] = [], deltaTimeMs = 16): void {
     if (!this.ctx || !this.canvas) return;
 
     const ctx = this.ctx;
@@ -76,108 +75,83 @@ export class CanvasRenderer {
     }
 
     // Draw pet character
-    if (this.animationController && !this.usePlaceholder) {
-      this.drawAnimatedPet(ctx, state);
-    } else {
-      this.drawPlaceholderPet(ctx, state);
-    }
+    this.drawPet(ctx, state, deltaTimeMs);
   }
 
-  private drawAnimatedPet(ctx: CanvasRenderingContext2D, state: PetState): void {
-    const frameImg = this.animationController!.getCurrentFrameImage();
-    const anchor = this.animationController!.getAnchor();
+  private drawPet(ctx: CanvasRenderingContext2D, state: PetState, deltaTimeMs: number): void {
+    if (!this.animationController) {
+      this.drawLoadingIndicator(ctx, state, 'No controller');
+      return;
+    }
+
+    const loadStatus = this.animationController.getLoadStatus();
+
+    if (loadStatus === 'loading' || loadStatus === 'idle') {
+      this.drawLoadingIndicator(ctx, state, 'Loading...');
+      return;
+    }
+
+    if (loadStatus === 'error') {
+      this.drawErrorIndicator(ctx, state);
+      return;
+    }
+
+    // loadStatus === 'ready' — draw the animated pet
+    const frameImg = this.animationController.getCurrentFrameImage();
+    const anchor = this.animationController.getAnchor();
 
     if (frameImg && frameImg.complete && frameImg.naturalWidth > 0) {
       const x = state.position.x - (anchor?.x ?? 32);
       const y = state.position.y - (anchor?.y ?? 32);
       ctx.drawImage(frameImg, x, y, 64, 64);
     } else {
-      // Frame not loaded yet, draw placeholder
-      this.drawPlaceholderPet(ctx, state);
+      // Frame image not yet decoded — show a subtle loading dot
+      this.drawLoadingIndicator(ctx, state, '');
     }
   }
 
-  private drawPlaceholderPet(ctx: CanvasRenderingContext2D, state: PetState): void {
+  private drawLoadingIndicator(
+    ctx: CanvasRenderingContext2D,
+    state: PetState,
+    label: string,
+  ): void {
+    this.loadAnimTime += 1;
     const x = state.position.x;
     const y = state.position.y;
 
-    // Body - yellow ellipse
-    ctx.fillStyle = '#ffd700';
+    // Simple pulsing circle to indicate loading
+    const pulse = Math.sin(this.loadAnimTime * 0.1) * 0.3 + 0.7;
+    ctx.fillStyle = `rgba(255, 215, 0, ${pulse * 0.5})`;
     ctx.beginPath();
-    ctx.ellipse(x, y + 8, 14, 12, 0, 0, Math.PI * 2);
+    ctx.arc(x, y, 10, 0, Math.PI * 2);
     ctx.fill();
 
-    // Head - yellow circle
-    ctx.fillStyle = '#ffd700';
-    ctx.beginPath();
-    ctx.arc(x, y - 6, 12, 0, Math.PI * 2);
-    ctx.fill();
+    if (label) {
+      ctx.fillStyle = '#333';
+      ctx.font = '6px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(label, x, y + 2);
+    }
+  }
 
-    // Ears
-    ctx.fillStyle = '#ffd700';
-    ctx.beginPath();
-    ctx.moveTo(x - 8, y - 14);
-    ctx.lineTo(x - 12, y - 26);
-    ctx.lineTo(x - 4, y - 16);
-    ctx.closePath();
-    ctx.fill();
+  private drawErrorIndicator(ctx: CanvasRenderingContext2D, state: PetState): void {
+    const x = state.position.x;
+    const y = state.position.y;
 
+    // Red X to indicate error
+    ctx.strokeStyle = '#ff0000';
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(x + 8, y - 14);
-    ctx.lineTo(x + 12, y - 26);
-    ctx.lineTo(x + 4, y - 16);
-    ctx.closePath();
-    ctx.fill();
-
-    // Black ear tips
-    ctx.fillStyle = '#000';
-    ctx.beginPath();
-    ctx.moveTo(x - 10, y - 22);
-    ctx.lineTo(x - 12, y - 26);
-    ctx.lineTo(x - 7, y - 20);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.beginPath();
-    ctx.moveTo(x + 10, y - 22);
-    ctx.lineTo(x + 12, y - 26);
-    ctx.lineTo(x + 7, y - 20);
-    ctx.closePath();
-    ctx.fill();
-
-    // Eyes
-    ctx.fillStyle = '#000';
-    ctx.beginPath();
-    ctx.arc(x - 4, y - 7, 2.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(x + 4, y - 7, 2.5, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Eye shine
-    ctx.fillStyle = '#fff';
-    ctx.beginPath();
-    ctx.arc(x - 3.5, y - 7.5, 0.8, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(x + 4.5, y - 7.5, 0.8, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Cheeks
-    ctx.fillStyle = '#ff4444';
-    ctx.beginPath();
-    ctx.arc(x - 10, y - 3, 3, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(x + 10, y - 3, 3, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Mouth
-    ctx.strokeStyle = '#000';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.arc(x, y - 2, 2, 0.2, Math.PI - 0.2);
+    ctx.moveTo(x - 6, y - 6);
+    ctx.lineTo(x + 6, y + 6);
+    ctx.moveTo(x + 6, y - 6);
+    ctx.lineTo(x - 6, y + 6);
     ctx.stroke();
+
+    ctx.fillStyle = '#ff0000';
+    ctx.font = '5px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('ERR', x, y + 14);
   }
 
   private drawFood(ctx: CanvasRenderingContext2D, food: FoodObject): void {
