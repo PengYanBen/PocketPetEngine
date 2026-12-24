@@ -116,7 +116,7 @@ export class PetRuntime {
       mass: 1.0,
       gravityScale: 1, // Affected by gravity — the pet falls, lands on the ground and can jump
       friction: 0.9,
-      restitution: 0, // No bounce on landing → clean, stable ground contact
+      restitution: 0.3, // Bounce off walls; ground bounce is small and settles quickly
       collisionRadius: 14,
       hitW: PET_PHYSICS_DEFAULTS.hitW,
       hitH: PET_PHYSICS_DEFAULTS.hitH,

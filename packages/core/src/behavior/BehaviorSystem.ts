@@ -241,13 +241,14 @@ export class BehaviorSystem {
       enter: (ctx) => {
         // Jump back: random horizontal direction + upward impulse
         ctx.velocity.x = (Math.random() - 0.5) * 80;
-        ctx.velocity.y = -50;
+        ctx.velocity.y = -100;
       },
       update: (dt, ctx) => {
         ctx.stats.mood -= 1 * dt / 1000;
         return null;
       },
-      exit: (ctx) => { ctx.velocity.x = 0; },
+      // Keep momentum on exit; physics friction decelerates it (no instant stop).
+      exit: () => {},
     });
 
     // DIZZY — shaken hard, applies physical force then wobbles
@@ -255,15 +256,16 @@ export class BehaviorSystem {
       enter: (ctx) => {
         // Strong shake knocks the pet around: random horizontal velocity + upward hop
         ctx.velocity.x = (Math.random() - 0.5) * 120;
-        ctx.velocity.y = -40;
+        ctx.velocity.y = -120;
       },
       update: (dt, ctx) => {
         ctx.stats.mood -= 0.5 * dt / 1000;
-        // Apply residual wobble while dizzy — small random horizontal shifts
-        ctx.velocity.x += (Math.random() - 0.5) * 20 * dt / 1000;
+        // Apply residual wobble while dizzy — visible random horizontal shifts
+        ctx.velocity.x += (Math.random() - 0.5) * 800 * dt / 1000;
         return null;
       },
-      exit: (ctx) => { ctx.velocity.x = 0; },
+      // Keep momentum on exit; physics friction decelerates it (no instant stop).
+      exit: () => {},
     });
 
     // HAPPY
