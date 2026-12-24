@@ -4,9 +4,10 @@ import { useRef, useState, useCallback, useEffect } from 'react';
 import { PetRuntime, ErrorLogManager } from '@pocket-pet/core';
 import { MockSensorProvider } from '@pocket-pet/sensor';
 import type { PetState, SensorFrame, GestureEvent, AnimationLoadStatus } from '@pocket-pet/shared';
-import { UI_UPDATE_INTERVAL_MS, CANVAS_LOGICAL_SIZE, SENSOR_FRAME_INTERVAL_MS } from '@pocket-pet/shared';
+import { UI_UPDATE_INTERVAL_MS, CANVAS_LOGICAL_SIZE, SENSOR_FRAME_INTERVAL_MS, InteractionType } from '@pocket-pet/shared';
 import type { LogEntry } from '@pocket-pet/core';
 import type { GestureRecognizerConfig } from '@pocket-pet/core';
+import type { PetSensorPacket } from '@pocket-pet/core';
 
 export function usePetRuntime() {
   const runtimeRef = useRef<PetRuntime | null>(null);
@@ -141,7 +142,7 @@ export function usePetRuntime() {
 
   const feed = useCallback(() => {
     if (runtimeRef.current) {
-      runtimeRef.current.handleInteraction({ type: 'FEED' });
+      runtimeRef.current.handleInteraction({ type: InteractionType.FEED });
     }
   }, []);
 
@@ -158,6 +159,24 @@ export function usePetRuntime() {
       return runtimeRef.current.applyActionPreset(presetId);
     }
     return false;
+  }, []);
+
+  // Unified sensor entry (device controller / future hardware) → PetBridge → runtime.
+  const pushSensor = useCallback((pkt: PetSensorPacket) => {
+    const rt = runtimeRef.current;
+    if (!rt) return;
+    const frame = rt.pushSensor(pkt);
+    setSensorFrame(frame);
+  }, []);
+
+  // Reverse-inertia impulse from a whip gesture.
+  const whip = useCallback((vx: number, vy: number) => {
+    runtimeRef.current?.applyImpulse(vx, vy);
+  }, []);
+
+  // Physics Action Preset by key or protocol name (SHAKE_HARD / SHAKE_SOFT / TAP_SOFT / TAP_HARD).
+  const triggerActionPreset = useCallback((name: string): boolean => {
+    return runtimeRef.current?.triggerActionPreset(name) ?? false;
   }, []);
 
   const handleSensorFrameChange = useCallback((frame: Partial<SensorFrame>) => {
@@ -216,6 +235,9 @@ export function usePetRuntime() {
     feed,
     jump,
     applyActionPreset,
+    pushSensor,
+    whip,
+    triggerActionPreset,
     handleSensorFrameChange,
     handlePresetTrigger,
     handleResetSensor,

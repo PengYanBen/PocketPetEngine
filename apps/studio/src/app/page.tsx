@@ -29,6 +29,9 @@ export default function HomePage() {
     feed,
     jump,
     applyActionPreset,
+    pushSensor,
+    whip,
+    triggerActionPreset,
     handleSensorFrameChange,
     handlePresetTrigger,
     handleResetSensor,
@@ -185,6 +188,11 @@ export default function HomePage() {
           onSensorFrameChange={handleSensorFrameChange}
           onPresetTrigger={handlePresetTrigger}
           onActionPreset={applyActionPreset}
+          devicePet={state ? { x: state.position.x, y: state.position.y, angle: state.angle } : null}
+          deviceRoll={sensorFrame?.roll ?? 0}
+          onRollChange={(deg) => handleSensorFrameChange({ roll: deg })}
+          onWhip={whip}
+          onShake={(type) => triggerActionPreset(type)}
           onResetSensor={handleResetSensor}
           currentFrame={sensorFrame}
           gestureConfig={gestureConfig}

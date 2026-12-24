@@ -1,4 +1,4 @@
-import { PetBehavior, InteractionType, CANVAS_LOGICAL_SIZE, DEFAULT_STATS, DEFAULT_PERSONALITY, MAX_FRAME_DELTA_MS } from '@pocket-pet/shared';
+import { PetBehavior, InteractionType, CANVAS_LOGICAL_SIZE, DEFAULT_STATS, DEFAULT_PERSONALITY, MAX_FRAME_DELTA_MS, PET_VIEWPORT_BOUNDS, PET_PHYSICS_DEFAULTS } from '@pocket-pet/shared';
 import type { PetState, PetStats as IPetStats, PetPersonality as IPetPersonality, SensorFrame, GestureEvent, FoodObject, PhysicsObject, AnimationDefinition, AnimationManifest } from '@pocket-pet/shared';
 import { Vector2 } from '../physics/Vector2';
 import { EventBus } from '../events/EventBus';
@@ -9,9 +9,11 @@ import { PhysicsWorld } from '../physics/PhysicsWorld';
 import { AnimationController } from '../animation/AnimationController';
 import { GestureRecognizer } from '../gesture/GestureRecognizer';
 import { BehaviorSystem } from '../behavior/BehaviorSystem';
-import { ACTION_PHYSICS_PRESETS, buildShakeBursts } from '../physics/ActionPhysicsPresets';
+import { ACTION_PHYSICS_PRESETS, buildShakeBursts, resolvePresetKey } from '../physics/ActionPhysicsPresets';
 import type { ShakePhysicsConfig } from '../physics/ActionPhysicsPresets';
 import { ErrorLogManager } from '../logging/ErrorLogManager';
+import { PetBridge } from '../bridge/PetBridge';
+import type { PetSensorPacket } from '../bridge/PetBridge';
 import type { BehaviorContext } from '../behavior/BehaviorSystem';
 
 export class PetRuntime {
@@ -40,6 +42,8 @@ export class PetRuntime {
   private shakeTimer = 0;
   private burstQueue: { delay: number; angle: number; power: number }[] = [];
   private petAngle = 0;
+  // Unified sensor entry shared by the device controller and (future) hardware MPU6050.
+  private bridge = new PetBridge();
 
   get eventBusInstance(): EventBus {
     return this.eventBus;
@@ -95,8 +99,13 @@ export class PetRuntime {
     this.burstQueue = [];
     this.petAngle = 0;
 
-    // Initialize physics world
+    // Initialize physics world with a four-sided viewport bounding box (top status-bar
+    // margin + side margins; bottom = ground line).
     this.physicsWorld.initialize(CANVAS_LOGICAL_SIZE.width, CANVAS_LOGICAL_SIZE.height, CANVAS_LOGICAL_SIZE.height - 20);
+    this.physicsWorld.setBounds({ ...PET_VIEWPORT_BOUNDS });
+    // Route PetBridge (controller + hardware) sensor packets into the runtime's frame handler.
+    this.bridge = new PetBridge();
+    this.bridge.onFrame((frame) => this.handleSensorFrame(frame));
 
     // Add pet as physics object
     const petObj: PhysicsObject = {
@@ -109,6 +118,10 @@ export class PetRuntime {
       friction: 0.9,
       restitution: 0, // No bounce on landing → clean, stable ground contact
       collisionRadius: 14,
+      hitW: PET_PHYSICS_DEFAULTS.hitW,
+      hitH: PET_PHYSICS_DEFAULTS.hitH,
+      airDrag: PET_PHYSICS_DEFAULTS.airDrag,
+      floorFriction: PET_PHYSICS_DEFAULTS.floorFriction,
       angle: 0,
       angularVelocity: 0,
       type: 'pet',
@@ -322,7 +335,9 @@ export class PetRuntime {
     // Only jump when standing on the ground — prevents air-jumping / double-jumping.
     const pet = this.physicsWorld.getObject(this.petPhysicsId);
     if (!pet) return false;
-    const groundRestY = CANVAS_LOGICAL_SIZE.height - 20 - pet.collisionRadius;
+    const b = this.physicsWorld.getBounds();
+    const halfH = pet.hitH !== undefined ? pet.hitH / 2 : pet.collisionRadius;
+    const groundRestY = b.bottom - halfH;
     if (pet.position.y < groundRestY - 1) return false;
     const context = this.buildBehaviorContext(0);
     const changed = this.behaviorSystem.triggerBehavior(PetBehavior.JUMP, context);
@@ -349,12 +364,47 @@ export class PetRuntime {
     this.behaviorSystem.triggerBehavior(cfg.mode as PetBehavior, ctx);
   }
 
-  /** Apply a named Action Preset that carries a physics impulse (JSON config table). */
+  /** Apply a named Action Preset (lowercase key OR UPPERCASE protocol name). */
   applyActionPreset(presetId: string): boolean {
-    const cfg = ACTION_PHYSICS_PRESETS[presetId];
-    if (!cfg) return false;
-    this.triggerShakePhysics(cfg);
+    return this.triggerActionPreset(presetId);
+  }
+
+  /** Trigger an action preset by key or protocol name: SHAKE_HARD / SHAKE_SOFT / TAP_SOFT / TAP_HARD. */
+  triggerActionPreset(name: string): boolean {
+    const key = resolvePresetKey(name);
+    if (!key) return false;
+    this.triggerShakePhysics(ACTION_PHYSICS_PRESETS[key]);
     return true;
+  }
+
+  /** Unified sensor entry (device controller + hardware MPU6050). Normalizes a v1 packet. */
+  pushSensor(pkt: PetSensorPacket): SensorFrame {
+    return this.bridge.pushSensor(pkt);
+  }
+
+  /** Apply an external velocity impulse (e.g. reverse inertia from a whip gesture). */
+  applyImpulse(vx: number, vy: number): void {
+    const pet = this.physicsWorld.getObject(this.petPhysicsId);
+    if (!pet) return;
+    pet.velocity.x += vx;
+    pet.velocity.y += vy;
+    this.velocity.set(pet.velocity.x, pet.velocity.y);
+  }
+
+  /** Snapshot of the pet's raw physics state for the Device Controller projection. */
+  getPetPhysics() {
+    const pet = this.physicsWorld.getObject(this.petPhysicsId);
+    if (!pet) return null;
+    const halfW = pet.hitW !== undefined ? pet.hitW / 2 : (pet.halfWidth ?? pet.collisionRadius);
+    const halfH = pet.hitH !== undefined ? pet.hitH / 2 : (pet.halfHeight ?? pet.collisionRadius);
+    return {
+      x: pet.position.x, y: pet.position.y,
+      vx: pet.velocity.x, vy: pet.velocity.y,
+      angle: pet.angle ?? 0, angularVel: pet.angularVelocity ?? 0,
+      gravityScale: pet.gravityScale, restitution: pet.restitution,
+      shakeTimer: this.shakeTimer, burstsQueued: this.burstQueue.length,
+      shaking: this.shakeActive, halfW, halfH,
+    };
   }
 
   isShaking(): boolean {
@@ -490,11 +540,11 @@ export class PetRuntime {
     this.syncVelocityToPhysics();
   }
 
-  handleInteraction(event: { type: InteractionType; position?: Vector2 }): void {
+  handleInteraction(event: { type: InteractionType; position?: { x: number; y: number } }): void {
     this.eventBus.emit('interaction', event);
   }
 
-  private handleInteractionInternal(event: { type: InteractionType; position?: Vector2 }): void {
+  private handleInteractionInternal(event: { type: InteractionType; position?: { x: number; y: number } }): void {
     const context: BehaviorContext = this.buildBehaviorContext(0);
 
     if (event.type === InteractionType.PET) {

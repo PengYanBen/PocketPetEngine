@@ -144,6 +144,8 @@ export interface PetState {
   personality: PetPersonality;
   /** Visual tumble angle in radians (0 = upright). Owned by physics, not the renderer. */
   angle?: number;
+  /** Angular velocity (rad/s) for tumble. */
+  angularVelocity?: number;
   lastUpdateTime: number;
 }
 
@@ -166,6 +168,13 @@ export interface PhysicsObject {
   angle?: number;
   /** Optional per-object speed cap (px/s). Falls back to the world maxSpeed. */
   maxSpeed?: number;
+  /** Per-frame velocity retention while airborne (e.g. 0.992). Falls back to world air drag. */
+  airDrag?: number;
+  /** Per-frame horizontal velocity retention while grounded (e.g. 0.88). */
+  floorFriction?: number;
+  /** Full hit-box width/height in px (half = hitW/2). Falls back to collisionRadius. */
+  hitW?: number;
+  hitH?: number;
   type: 'pet' | 'food';
 }
 

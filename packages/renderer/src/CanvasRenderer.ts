@@ -10,6 +10,7 @@ export class CanvasRenderer {
   private animationController: AnimationController | null = null;
   private loadAnimTime = 0;
   private renderTime = 0;
+  private debugBounds: { left: number; top: number; right: number; bottom: number } | null = null;
 
   initialize(canvas: HTMLCanvasElement, logicalSize?: Size): void {
     this.canvas = canvas;
@@ -61,6 +62,11 @@ export class CanvasRenderer {
 
   setAnimationController(controller: AnimationController): void {
     this.animationController = controller;
+  }
+
+  /** Optional: draw the four-wall collision box (debug only). Never mutates physics. */
+  setDebugBounds(bounds: { left: number; top: number; right: number; bottom: number } | null): void {
+    this.debugBounds = bounds;
   }
 
   render(state: PetState, foods: FoodObject[] = [], deltaTimeMs = 16): void {
@@ -117,6 +123,14 @@ export class CanvasRenderer {
 
     // === Scene Layer 7: Pet character ===
     this.drawPet(ctx, state, deltaTimeMs);
+
+    // === Debug: four-wall collision bounds (toggled from the canvas sim) ===
+    if (this.debugBounds) {
+      const b = this.debugBounds;
+      ctx.strokeStyle = 'rgba(255, 60, 60, 0.9)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(b.left, b.top, b.right - b.left, b.bottom - b.top);
+    }
   }
 
   private drawClouds(ctx: CanvasRenderingContext2D, w: number): void {

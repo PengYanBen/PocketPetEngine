@@ -8,6 +8,14 @@ export interface CollisionEvent {
   timestamp: number;
 }
 
+/** Four-sided viewport bounds the objects collide with. */
+export interface PhysicsBounds {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
+
 export interface PhysicsWorldConfig {
   width: number;
   height: number;
@@ -17,6 +25,8 @@ export interface PhysicsWorldConfig {
   defaultRestitution: number;
   /** Global speed cap in px/s (per-object maxSpeed overrides). Guards against explosion. */
   maxSpeed?: number;
+  /** Optional four-sided bounds. When omitted, derived from width/height/groundY. */
+  bounds?: PhysicsBounds;
 }
 
 const DEFAULT_CONFIG: PhysicsWorldConfig = {
@@ -28,22 +38,24 @@ const DEFAULT_CONFIG: PhysicsWorldConfig = {
   defaultRestitution: 0.3,
 };
 
-// --- Damping model (time-based, frame-rate independent) ---
-// Horizontal velocity decays as v *= e^(-k*dt). k is a per-second rate.
-//   * On the ground: k = obj.friction (0..1, "grip") * GROUND_FRICTION_RATE_SCALE.
-//     A higher friction value means stronger grip → shorter glide, but still a
-//     smooth exponential stop (never a hard clamp-to-zero).
-//   * In the air: a light constant AIR_DRAG_RATE so horizontal motion is not frozen.
-// Vertical velocity is NEVER damped: falls and jumps stay pure gravity kinematics.
-const AIR_DRAG_RATE = 0.4; // per second
-const GROUND_FRICTION_RATE_SCALE = 3.0;
-const MIN_BOUNCE_SPEED = 5; // px/s — below this a ground bounce is zeroed (settles cleanly)
-const DEFAULT_MAX_SPEED = 600; // px/s global cap — prevents numeric explosion during shake
-
-// Upper bound on fixed sub-steps per update(). Sized so a full clamped frame
-// (MAX_FRAME_DELTA_MS ≈ 250ms → ~15 steps) is always drained without a leftover
-// cliff, while still hard-capping work so we never spiral.
+// Horizontal damping: per-second exponential rate. Per-object airDrag/floorFriction
+// (per-frame retention factors) override the world defaults when present.
+const AIR_DRAG_RATE = 0.4; // per second (fallback when obj.airDrag is undefined)
+const GROUND_FRICTION_RATE_SCALE = 3.0; // fallback (obj.friction * this) when obj.floorFriction undefined
+const MIN_BOUNCE_SPEED = 5; // px/s — below this a wall bounce is zeroed
+const LANDING_STICK_SPEED = 26; // px/s — floor hits slower than this "stick" instead of bouncing
+const SIDE_WALL_ANGULAR_KICK = 6; // rad/s of tumble added when a box hits a side wall
+const DEFAULT_MAX_SPEED = 600; // px/s global cap
 const MAX_STEPS_PER_FRAME = 20;
+
+function clamp01(v: number): number {
+  if (!Number.isFinite(v)) return 1;
+  return Math.max(0.0001, Math.min(1, v));
+}
+/** Convert a per-frame (60fps) retention factor into a per-second exponential damping rate. */
+function perFrameRetentionToRate(retention: number): number {
+  return -Math.log(clamp01(retention)) * 60;
+}
 
 export class PhysicsWorld {
   private objects = new Map<string, PhysicsObject>();
@@ -68,6 +80,18 @@ export class PhysicsWorld {
     this.gravityDirection.set(0, 1);
     this.accumulator = 0;
     this.currentStep = 0;
+  }
+
+  /** Set the four-sided collision bounds (top/left/right/bottom). */
+  setBounds(bounds: PhysicsBounds): void {
+    this.config.bounds = { ...bounds };
+  }
+
+  /** Current four-sided bounds (derived from width/height/groundY when not set explicitly). */
+  getBounds(): PhysicsBounds {
+    const b = this.config.bounds;
+    if (b) return { ...b };
+    return { left: 0, top: 0, right: this.config.width, bottom: this.config.groundY };
   }
 
   addObject(obj: PhysicsObject): void {
@@ -95,27 +119,17 @@ export class PhysicsWorld {
   }
 
   setGravityDirection(roll: number, pitch: number): void {
-    // Map device tilt (roll/pitch, degrees) to the 2D gravity direction of the logical
-    // canvas (X = right, Y = down). All game logic shares this coordinate convention.
-    //
-    // Angle convention (documented, deterministic):
-    //   roll  > 0 : tilt RIGHT      → gravity gains +X (leans right)
-    //   roll  < 0 : tilt LEFT       → gravity gains -X (leans left)
-    //   pitch > 0 : lean FORWARD    → gravity gains +X (forward drift)
-    //   pitch < 0 : lean BACKWARD   → gravity gains -X (backward drift)
-    //   (0, 0)    : level           → gravity straight down (0, 1)
-    //
-    // Pitch MUST contribute a real horizontal component; otherwise normalizing
-    // (0, cos(pitch)) collapses back to (0, 1) and pitch would have no visible effect.
-    const rollRad = (roll * Math.PI) / 180;
-    const pitchRad = (pitch * Math.PI) / 180;
+    // Roll (device rotation) maps to the horizontal gravity component; pitch contributes a
+    // forward/backward horizontal lean. The result is a UNIT vector (for roll-only tilt
+    // gx = sin(rad), gy = cos(rad)); per-object gravityScale is applied on the vertical axis
+    // at step time, i.e. gx_eff = sin(rad)*g, gy_eff = cos(rad)*g*gravityScale.
+    // (The ±65° device limit is enforced by the Device Controller before frames reach here.)
+    const rollRad = (roll || 0) * Math.PI / 180;
+    const pitchRad = (pitch || 0) * Math.PI / 180;
 
-    // Horizontal: roll steers left/right; pitch adds a forward/back lean.
     const gx = Math.sin(rollRad) + Math.sin(pitchRad) * Math.cos(rollRad);
-    // Vertical: shrinks as either tilt grows.
     const gy = Math.cos(rollRad) * Math.cos(pitchRad);
 
-    // Normalize so gravity magnitude stays consistent regardless of tilt.
     const len = Math.sqrt(gx * gx + gy * gy);
     if (len > 0.001) {
       this.gravityDirection.set(gx / len, gy / len);
@@ -136,11 +150,8 @@ export class PhysicsWorld {
   }
 
   update(deltaTimeMs: number): void {
-    // Clamp the raw frame delta. After a stall / background-tab resume the browser can
-    // hand us a delta of many seconds. Simulating all of it would either freeze the page
-    // (spiral of death) or teleport the pet. We deliberately drop time BEYOND this clamp
-    // (bounded, documented strategy) while preserving the sub-step remainder so normal
-    // frames remain smooth. See MAX_FRAME_DELTA_MS.
+    // Clamp the raw frame delta so a background-tab resume / long stall cannot feed a
+    // multi-second step (bounded strategy; see MAX_FRAME_DELTA_MS).
     let frame = deltaTimeMs;
     if (!Number.isFinite(frame) || frame < 0) frame = 0;
     if (frame > this.maxFrameTimeMs) frame = this.maxFrameTimeMs;
@@ -148,9 +159,6 @@ export class PhysicsWorld {
     this.accumulator += frame;
     let steps = 0;
 
-    // Consume the accumulator in fixed-size steps. Because the input is clamped, a full
-    // frame is always fully drained here — there is no "cliff" that discards accumulated
-    // time (the previous bug: `if steps>=maxSteps: accumulator = 0` threw away time).
     while (this.accumulator >= FIXED_TIMESTEP_MS && steps < this.maxStepsPerFrame) {
       this.step(FIXED_TIMESTEP_MS / 1000); // convert to seconds
       this.accumulator -= FIXED_TIMESTEP_MS;
@@ -158,8 +166,6 @@ export class PhysicsWorld {
       steps++;
     }
 
-    // Defensive: only reachable if a caller bypasses the clamp. Keep the fractional
-    // remainder instead of dumping everything, so we never lose unbounded time silently.
     if (this.accumulator >= FIXED_TIMESTEP_MS) {
       this.accumulator = this.accumulator % FIXED_TIMESTEP_MS;
     }
@@ -175,29 +181,32 @@ export class PhysicsWorld {
   }
 
   private step(dt: number): void {
+    const bounds = this.getBounds();
     const objects = Array.from(this.objects.values());
 
     for (const obj of objects) {
-      // Box half-extents (fall back to the circle radius when not specified).
-      const halfW = obj.halfWidth ?? obj.collisionRadius;
-      const halfH = obj.halfHeight ?? obj.collisionRadius;
+      // Full hit-box half-extents (hitW/hitH preferred, then halfWidth/halfHeight, then radius).
+      const halfW = obj.hitW !== undefined ? obj.hitW / 2 : (obj.halfWidth ?? obj.collisionRadius);
+      const halfH = obj.hitH !== undefined ? obj.hitH / 2 : (obj.halfHeight ?? obj.collisionRadius);
 
-      // --- 1. Forces → velocity (semi-implicit Euler) ---
-      // Gravity only. Vertical motion is never damped while airborne, so the pet falls
-      // and jumps with correct kinematics.
-      const gravityForce = this.config.gravity * obj.gravityScale;
-      obj.velocity.x += this.gravityDirection.x * gravityForce * dt;
-      obj.velocity.y += this.gravityDirection.y * gravityForce * dt;
-      // Integrate any explicit one-shot external acceleration (normally zero).
+      // --- 1. Rotating gravity -> velocity (semi-implicit Euler) ---
+      // Horizontal: full g along the (clamped) tilt direction.
+      // Vertical:   g * gravityScale (near-weightless during a shake => floaty bounce).
+      const g = this.config.gravity;
+      obj.velocity.x += this.gravityDirection.x * g * dt;
+      obj.velocity.y += this.gravityDirection.y * g * obj.gravityScale * dt;
+      // Explicit one-shot external acceleration (usually zero).
       obj.velocity.x += obj.acceleration.x * dt;
       obj.velocity.y += obj.acceleration.y * dt;
 
-      // --- 2. Damping (horizontal only, time-based, frame-rate independent) ---
-      const grounded = obj.position.y + halfH >= this.config.groundY - 0.5;
-      const kx = grounded ? obj.friction * GROUND_FRICTION_RATE_SCALE : AIR_DRAG_RATE;
+      // --- 2. Damping (horizontal only, per-object airDrag / floorFriction) ---
+      const grounded = obj.position.y + halfH >= bounds.bottom - 0.5;
+      const kx = grounded
+        ? (obj.floorFriction !== undefined ? perFrameRetentionToRate(obj.floorFriction) : obj.friction * GROUND_FRICTION_RATE_SCALE)
+        : (obj.airDrag !== undefined ? perFrameRetentionToRate(obj.airDrag) : AIR_DRAG_RATE);
       obj.velocity.x *= Math.exp(-kx * dt);
 
-      // --- 2b. Speed cap (prevents numeric explosion during violent shake) ---
+      // --- 2b. Speed cap (prevents numeric explosion) ---
       const maxSpeed = obj.maxSpeed ?? this.config.maxSpeed ?? DEFAULT_MAX_SPEED;
       const sp = Math.hypot(obj.velocity.x, obj.velocity.y);
       if (sp > maxSpeed) {
@@ -209,41 +218,51 @@ export class PhysicsWorld {
       obj.acceleration.x = 0;
       obj.acceleration.y = 0;
 
-      // --- 3. Integrate velocity → position (+ angular tumble) ---
+      // --- 3. Integrate velocity -> position (+ angular tumble) ---
       obj.position.x += obj.velocity.x * dt;
       obj.position.y += obj.velocity.y * dt;
-      if (obj.angularVelocity) {
+      if (obj.angularVelocity !== undefined) {
         obj.angularVelocity *= Math.exp(-2.5 * dt);
         obj.angle = (obj.angle ?? 0) + obj.angularVelocity * dt;
       }
 
-      // --- 4. Four-sided BOX collision with normal restitution ---
-      // bottom / ground
-      if (obj.position.y + halfH > this.config.groundY) {
-        obj.position.y = this.config.groundY - halfH;
+      // --- 4. Four-sided bounding-box collision with normal restitution ---
+      // bottom / floor: fast hits bounce, slow hits stick + apply floor friction via damping
+      if (obj.position.y + halfH > bounds.bottom) {
+        obj.position.y = bounds.bottom - halfH;
         if (obj.velocity.y > 0) {
-          obj.velocity.y = -obj.velocity.y * obj.restitution;
-          if (Math.abs(obj.velocity.y) < MIN_BOUNCE_SPEED) obj.velocity.y = 0;
+          if (obj.velocity.y < LANDING_STICK_SPEED) {
+            obj.velocity.y = 0;
+          } else {
+            obj.velocity.y = -obj.velocity.y * obj.restitution;
+            if (Math.abs(obj.velocity.y) < MIN_BOUNCE_SPEED) obj.velocity.y = 0;
+          }
         }
       }
       // top
-      if (obj.position.y - halfH < 0) {
-        obj.position.y = halfH;
+      if (obj.position.y - halfH < bounds.top) {
+        obj.position.y = bounds.top + halfH;
         if (obj.velocity.y < 0) obj.velocity.y = -obj.velocity.y * obj.restitution;
       }
-      // left
-      if (obj.position.x - halfW < 0) {
-        obj.position.x = halfW;
-        if (obj.velocity.x < 0) obj.velocity.x = -obj.velocity.x * obj.restitution;
+      // left (+ slight angular kick for tumbling)
+      if (obj.position.x - halfW < bounds.left) {
+        obj.position.x = bounds.left + halfW;
+        if (obj.velocity.x < 0) {
+          obj.velocity.x = -obj.velocity.x * obj.restitution;
+          if (obj.angularVelocity !== undefined) obj.angularVelocity += SIDE_WALL_ANGULAR_KICK;
+        }
       }
-      // right
-      if (obj.position.x + halfW > this.config.width) {
-        obj.position.x = this.config.width - halfW;
-        if (obj.velocity.x > 0) obj.velocity.x = -obj.velocity.x * obj.restitution;
+      // right (+ slight angular kick)
+      if (obj.position.x + halfW > bounds.right) {
+        obj.position.x = bounds.right - halfW;
+        if (obj.velocity.x > 0) {
+          obj.velocity.x = -obj.velocity.x * obj.restitution;
+          if (obj.angularVelocity !== undefined) obj.angularVelocity -= SIDE_WALL_ANGULAR_KICK;
+        }
       }
     }
 
-    // --- 6. Object-object collisions (mass / normal / relative velocity / impulse) ---
+    // --- 5. Object-object collisions (mass / normal / relative velocity / impulse) ---
     for (let i = 0; i < objects.length; i++) {
       for (let j = i + 1; j < objects.length; j++) {
         const a = objects[i];
@@ -254,12 +273,10 @@ export class PhysicsWorld {
         const minDist = a.collisionRadius + b.collisionRadius;
 
         if (dist < minDist) {
-          // Collision response
           const overlap = minDist - dist;
           const nx = dist > 0 ? dx / dist : 0;
           const ny = dist > 0 ? dy / dist : 1;
 
-          // Separate objects based on mass
           const totalMass = a.mass + b.mass;
           const aRatio = b.mass / totalMass;
           const bRatio = a.mass / totalMass;
@@ -269,7 +286,6 @@ export class PhysicsWorld {
           b.position.x -= nx * overlap * bRatio;
           b.position.y -= ny * overlap * bRatio;
 
-          // Velocity exchange (simplified elastic collision)
           const relativeVx = a.velocity.x - b.velocity.x;
           const relativeVy = a.velocity.y - b.velocity.y;
           const dotProduct = relativeVx * nx + relativeVy * ny;
@@ -282,7 +298,6 @@ export class PhysicsWorld {
           b.velocity.x -= impulse * a.mass * nx;
           b.velocity.y -= impulse * a.mass * ny;
 
-          // Emit collision event
           const event: CollisionEvent = {
             objectA: a,
             objectB: b,

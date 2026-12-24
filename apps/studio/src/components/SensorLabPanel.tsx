@@ -5,12 +5,19 @@ import type { SensorFrame } from '@pocket-pet/shared';
 import { SensorFrameSequence } from '@pocket-pet/sensor';
 import type { PresetId } from '@pocket-pet/sensor';
 import type { GestureRecognizerConfig } from '@pocket-pet/core';
+import { DeviceController } from './DeviceController';
 
 interface SensorLabPanelProps {
   onSensorFrameChange: (frame: Partial<SensorFrame>) => void;
   onPresetTrigger: (frames: SensorFrame[], type: 'hold' | 'transient', displayOnly?: boolean) => void;
   /** Returns true if the preset was handled as a physics impulse (shake/tap/flip). */
   onActionPreset: (id: PresetId) => boolean;
+  /** Device controller wiring. */
+  devicePet?: { x: number; y: number; angle?: number } | null;
+  deviceRoll?: number;
+  onRollChange?: (deg: number) => void;
+  onWhip?: (vx: number, vy: number) => void;
+  onShake?: (type: 'shake_soft' | 'shake_hard') => void;
   onResetSensor: () => void;
   currentFrame: SensorFrame | null;
   gestureConfig: GestureRecognizerConfig | null;
@@ -67,6 +74,11 @@ export function SensorLabPanel({
   onSensorFrameChange,
   onPresetTrigger,
   onActionPreset,
+  devicePet,
+  deviceRoll,
+  onRollChange,
+  onWhip,
+  onShake,
   onResetSensor,
   currentFrame,
   gestureConfig,
@@ -156,6 +168,15 @@ export function SensorLabPanel({
       {/* Preset buttons */}
       <div className="panel-section-title" style={{ marginTop: '12px' }}>
         Action Presets
+      </div>
+      <div style={{ display: 'flex', justifyContent: 'center', margin: '8px 0' }}>
+        <DeviceController
+          pet={devicePet ?? null}
+          roll={deviceRoll ?? 0}
+          onRollChange={onRollChange ?? (() => {})}
+          onWhip={onWhip ?? (() => {})}
+          onShake={onShake ?? (() => {})}
+        />
       </div>
       <div className="preset-buttons">
         {PRESET_BUTTONS.map(preset => (

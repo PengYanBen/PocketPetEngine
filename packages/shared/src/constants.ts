@@ -53,3 +53,19 @@ export const SENSOR_FRAME_INTERVAL_MS = 16.67;
 
 // Gesture recognition cooldown (ms)
 export const GESTURE_COOLDOWN_MS = 500;
+
+// --- Pet viewport bounds (240x240 canvas; leaves room for the top status bar + side margins) ---
+// The pet/food collide with all four of these edges (no hard-coded fixed floor line).
+export const PET_VIEWPORT_BOUNDS = { left: 12, top: 26, right: 228, bottom: 220 } as const;
+
+// Device tilt (roll) is clamped to +/- this many degrees before it is fed to gravity.
+export const ROLL_LIMIT_DEG = 65;
+
+// Default "feel" for the pet physics body.
+export const PET_PHYSICS_DEFAULTS = {
+  restitution: 0.78,
+  airDrag: 0.992,
+  floorFriction: 0.88,
+  hitW: 28,
+  hitH: 28,
+} as const;

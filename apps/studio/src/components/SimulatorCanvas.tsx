@@ -4,7 +4,7 @@ import { useRef, useEffect, useCallback } from 'react';
 import { CanvasRenderer } from '@pocket-pet/renderer';
 import { PetRuntime } from '@pocket-pet/core';
 import type { PetState } from '@pocket-pet/shared';
-import { CANVAS_LOGICAL_SIZE, UI_UPDATE_INTERVAL_MS, MAX_FRAME_DELTA_MS } from '@pocket-pet/shared';
+import { CANVAS_LOGICAL_SIZE, UI_UPDATE_INTERVAL_MS, MAX_FRAME_DELTA_MS, InteractionType } from '@pocket-pet/shared';
 
 interface SimulatorCanvasProps {
   runtimeRef: React.MutableRefObject<PetRuntime | null>;
@@ -25,6 +25,7 @@ export function SimulatorCanvas({
   const lastTimeRef = useRef<number>(0);
   const lastUIUpdateRef = useRef<number>(0);
   const fpsCounterRef = useRef({ frames: 0, lastUpdate: 0 });
+  const debugBoundsRef = useRef(false);
 
   useEffect(() => {
     if (!canvasRef.current) return;
@@ -89,6 +90,7 @@ export function SimulatorCanvas({
       // Render
       const state = runtime.getState();
       const foods = runtime.getFoods();
+      renderer.setDebugBounds(debugBoundsRef.current ? runtime.physicsWorldInstance.getBounds() : null);
       renderer.render(state, foods, deltaTime);
 
       // FPS counter
@@ -131,6 +133,15 @@ export function SimulatorCanvas({
     return () => document.removeEventListener('visibilitychange', handleVisibility);
   }, []);
 
+  // Press 'b' to toggle the four-wall bounds debug outline.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'b' || e.key === 'B') debugBoundsRef.current = !debugBoundsRef.current;
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
   const handleCanvasClick = useCallback(
     (e: React.MouseEvent<HTMLCanvasElement>) => {
       const runtime = runtimeRef.current;
@@ -142,7 +153,7 @@ export function SimulatorCanvas({
       const x = (e.clientX - rect.left) * scaleX;
       const y = (e.clientY - rect.top) * scaleY;
 
-      runtime.handleInteraction({ type: 'PET', position: { x, y } });
+      runtime.handleInteraction({ type: InteractionType.PET, position: { x, y } });
     },
     [runtimeRef]
   );

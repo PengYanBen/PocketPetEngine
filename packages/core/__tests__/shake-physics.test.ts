@@ -94,7 +94,7 @@ describe('Shake physics — "violent shake" becomes four-wall gravity bouncing',
       maxSp = Math.max(maxSp, Math.hypot(p.velocity.x, p.velocity.y));
     }
     expect(nan).toBe(false);
-    expect(minY).toBeLessThan(40);          // reached near top
+    expect(minY).toBeLessThan(45);          // reached near top (top bound 26 + halfH 14 => min ~40)
     expect(maxY).toBeGreaterThan(196);      // reached near bottom
     expect(maxX - minX).toBeGreaterThan(120); // ricocheted across a wide horizontal span
     expect(minX).toBeGreaterThan(HALF - 2); // stayed inside the box
