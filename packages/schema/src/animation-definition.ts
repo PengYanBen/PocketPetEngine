@@ -8,6 +8,9 @@ export const AnimationDefinitionSchema = z.object({
   priority: z.number().int().min(0).max(10),
   interruptible: z.boolean(),
   nextAnimation: z.string().nullable(),
+  anchorX: z.number().optional(),
+  anchorY: z.number().optional(),
+  source: z.enum(['AI_GENERATED', 'MOCK', 'PLACEHOLDER']).optional(),
 });
 
 export type AnimationDefinition = z.infer<typeof AnimationDefinitionSchema>;

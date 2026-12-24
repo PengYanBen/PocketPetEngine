@@ -3,10 +3,11 @@
     {
       "id": "idle",
       "frames": [
-        "pets/pikachu/animations/idle/frame-0.svg",
-        "pets/pikachu/animations/idle/frame-1.svg",
-        "pets/pikachu/animations/idle/frame-2.svg",
-        "pets/pikachu/animations/idle/frame-3.svg"
+        "pets/pikachu/animations/idle/frame-0.png",
+        "pets/pikachu/animations/idle/frame-1.png",
+        "pets/pikachu/animations/idle/frame-2.png",
+        "pets/pikachu/animations/idle/frame-3.png",
+        "pets/pikachu/animations/idle/frame-4.png"
       ],
       "fps": 6,
       "loop": true,
@@ -14,7 +15,8 @@
       "interruptible": true,
       "nextAnimation": null,
       "anchorX": 32,
-      "anchorY": 32
+      "anchorY": 32,
+      "source": "AI_GENERATED"
     },
     {
       "id": "walk",
@@ -30,7 +32,8 @@
       "interruptible": true,
       "nextAnimation": null,
       "anchorX": 32,
-      "anchorY": 32
+      "anchorY": 32,
+      "source": "MOCK"
     },
     {
       "id": "run",
@@ -46,7 +49,8 @@
       "interruptible": true,
       "nextAnimation": null,
       "anchorX": 32,
-      "anchorY": 32
+      "anchorY": 32,
+      "source": "MOCK"
     },
     {
       "id": "jump",
@@ -61,7 +65,24 @@
       "interruptible": false,
       "nextAnimation": "idle",
       "anchorX": 32,
-      "anchorY": 32
+      "anchorY": 32,
+      "source": "MOCK"
+    },
+    {
+      "id": "slide",
+      "frames": [
+        "pets/pikachu/animations/slide/frame-0.svg",
+        "pets/pikachu/animations/slide/frame-1.svg",
+        "pets/pikachu/animations/slide/frame-2.svg"
+      ],
+      "fps": 10,
+      "loop": true,
+      "priority": 4,
+      "interruptible": true,
+      "nextAnimation": null,
+      "anchorX": 32,
+      "anchorY": 32,
+      "source": "MOCK"
     },
     {
       "id": "eat",
@@ -76,7 +97,8 @@
       "interruptible": false,
       "nextAnimation": "idle",
       "anchorX": 32,
-      "anchorY": 32
+      "anchorY": 32,
+      "source": "MOCK"
     },
     {
       "id": "happy",
@@ -91,7 +113,8 @@
       "interruptible": false,
       "nextAnimation": "idle",
       "anchorX": 32,
-      "anchorY": 32
+      "anchorY": 32,
+      "source": "MOCK"
     },
     {
       "id": "sleep",
@@ -106,7 +129,8 @@
       "interruptible": true,
       "nextAnimation": null,
       "anchorX": 32,
-      "anchorY": 32
+      "anchorY": 32,
+      "source": "MOCK"
     },
     {
       "id": "scared",
@@ -121,7 +145,8 @@
       "interruptible": false,
       "nextAnimation": "idle",
       "anchorX": 32,
-      "anchorY": 32
+      "anchorY": 32,
+      "source": "MOCK"
     },
     {
       "id": "dizzy",
@@ -136,7 +161,8 @@
       "interruptible": false,
       "nextAnimation": "idle",
       "anchorX": 32,
-      "anchorY": 32
+      "anchorY": 32,
+      "source": "MOCK"
     }
   ]
 }

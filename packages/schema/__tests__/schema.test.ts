@@ -174,6 +174,36 @@ describe('AnimationDefinitionSchema', () => {
     });
     expect(result.success).toBe(false);
   });
+
+  it('accepts optional source field', () => {
+    const result = AnimationDefinitionSchema.safeParse({
+      id: 'idle', frames: ['frame1.png'],
+      fps: 8, loop: true, priority: 0,
+      interruptible: true, nextAnimation: null,
+      source: 'AI_GENERATED',
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it('accepts optional anchorX/anchorY fields', () => {
+    const result = AnimationDefinitionSchema.safeParse({
+      id: 'idle', frames: ['frame1.png'],
+      fps: 8, loop: true, priority: 0,
+      interruptible: true, nextAnimation: null,
+      anchorX: 32, anchorY: 32,
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it('rejects invalid source value', () => {
+    const result = AnimationDefinitionSchema.safeParse({
+      id: 'idle', frames: ['frame1.png'],
+      fps: 8, loop: true, priority: 0,
+      interruptible: true, nextAnimation: null,
+      source: 'INVALID',
+    });
+    expect(result.success).toBe(false);
+  });
 });
 
 describe('SensorFrameSchema', () => {
