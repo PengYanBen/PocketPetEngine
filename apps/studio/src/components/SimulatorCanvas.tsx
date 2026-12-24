@@ -72,6 +72,11 @@ export function SimulatorCanvas({
         return;
       }
 
+      // Ensure animation controller is connected — fixes race condition where
+      // runtimeRef.current was null during initial useEffect (child useEffect
+      // runs before parent useEffect in React).
+      renderer.setAnimationController(runtime.animationControllerInstance);
+
       const deltaTime = lastTimeRef.current ? timestamp - lastTimeRef.current : 16.67;
       lastTimeRef.current = timestamp;
 

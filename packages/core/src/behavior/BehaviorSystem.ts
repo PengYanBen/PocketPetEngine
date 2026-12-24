@@ -216,12 +216,12 @@ export class BehaviorSystem {
       exit: () => {},
     });
 
-    // SCARED
+    // SCARED — jump back with a visible physical reaction
     this.handlers.set(PetBehavior.SCARED, {
       enter: (ctx) => {
-        // Jump back
-        ctx.velocity.x = (Math.random() - 0.5) * 40;
-        ctx.velocity.y = -20;
+        // Jump back: random horizontal direction + upward impulse
+        ctx.velocity.x = (Math.random() - 0.5) * 80;
+        ctx.velocity.y = -50;
       },
       update: (dt, ctx) => {
         ctx.stats.mood -= 1 * dt / 1000;
@@ -230,14 +230,20 @@ export class BehaviorSystem {
       exit: (ctx) => { ctx.velocity.x = 0; },
     });
 
-    // DIZZY
+    // DIZZY — shaken hard, applies physical force then wobbles
     this.handlers.set(PetBehavior.DIZZY, {
-      enter: (ctx) => { ctx.velocity.x = 0; },
+      enter: (ctx) => {
+        // Strong shake knocks the pet around: random horizontal velocity + upward hop
+        ctx.velocity.x = (Math.random() - 0.5) * 120;
+        ctx.velocity.y = -40;
+      },
       update: (dt, ctx) => {
         ctx.stats.mood -= 0.5 * dt / 1000;
+        // Apply residual wobble while dizzy — small random horizontal shifts
+        ctx.velocity.x += (Math.random() - 0.5) * 20 * dt / 1000;
         return null;
       },
-      exit: () => {},
+      exit: (ctx) => { ctx.velocity.x = 0; },
     });
 
     // HAPPY
