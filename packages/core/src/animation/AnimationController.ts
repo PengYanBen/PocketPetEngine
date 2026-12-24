@@ -1,9 +1,10 @@
-import type { AnimationDefinition } from '@pocket-pet/shared';
+import type { AnimationDefinition, AnimationLoadStatus } from '@pocket-pet/shared';
 
 interface LoadedAnimation {
   definition: AnimationDefinition;
   frames: HTMLImageElement[];
   loaded: boolean;
+  error: string | null;
 }
 
 export class AnimationController {
@@ -14,27 +15,83 @@ export class AnimationController {
   private isPaused = false;
   private interruptedStack: string[] = [];
   private onCompleteCallbacks = new Map<string, () => void>();
+  private loadStatus: AnimationLoadStatus = 'idle';
+  private loadError: string | null = null;
 
-  loadAnimations(definitions: AnimationDefinition[]): void {
+  getLoadStatus(): AnimationLoadStatus {
+    return this.loadStatus;
+  }
+
+  getLoadError(): string | null {
+    return this.loadError;
+  }
+
+  /**
+   * Asynchronously load all animation frames, verifying each Image has
+   * naturalWidth > 0 (i.e. the browser actually decoded the image data).
+   * Sets loadStatus to 'ready' on success or 'error' on failure.
+   */
+  async loadAnimations(definitions: AnimationDefinition[]): Promise<void> {
+    this.loadStatus = 'loading';
+    this.loadError = null;
+    this.animations.clear();
+
     for (const def of definitions) {
-      const frames: HTMLImageElement[] = [];
-      let loaded = false;
+      const frames: HTMLImageElement[] = new Array(def.frames.length);
+      const errors: string[] = [];
 
-      for (const framePath of def.frames) {
-        const img = new Image();
-        img.src = framePath;
-        frames.push(img);
-      }
+      await Promise.all(
+        def.frames.map((framePath, index) => {
+          return new Promise<void>((resolve) => {
+            const img = new Image();
+            img.onload = () => {
+              if (img.naturalWidth > 0) {
+                frames[index] = img;
+              } else {
+                errors.push(`Frame ${framePath}: naturalWidth is 0`);
+                frames[index] = img;
+              }
+              resolve();
+            };
+            img.onerror = () => {
+              errors.push(`Frame ${framePath}: load failed`);
+              frames[index] = img;
+              resolve();
+            };
+            img.src = framePath;
+          });
+        })
+      );
 
-      // Mark as loaded if all frames are cached images (data URLs or already loaded)
-      loaded = frames.length > 0;
-
+      const hasErrors = errors.length > 0;
       this.animations.set(def.id, {
         definition: def,
         frames,
-        loaded,
+        loaded: !hasErrors,
+        error: hasErrors ? errors.join('; ') : null,
       });
     }
+
+    // Determine overall status
+    const allLoaded = Array.from(this.animations.values()).every((a) => a.loaded);
+    if (allLoaded) {
+      this.loadStatus = 'ready';
+    } else {
+      this.loadStatus = 'error';
+      const failedAnims = Array.from(this.animations.values())
+        .filter((a) => !a.loaded)
+        .map((a) => `${a.definition.id}: ${a.error}`);
+      this.loadError = failedAnims.join('; ');
+    }
+  }
+
+  /**
+   * Returns true if the animation is registered AND all its frames loaded
+   * successfully (naturalWidth > 0).
+   */
+  isAnimationReady(animationId: string): boolean {
+    const anim = this.animations.get(animationId);
+    return !!anim && anim.loaded;
   }
 
   play(animationId: string, onComplete?: () => void): boolean {
@@ -178,7 +235,7 @@ export class AnimationController {
 
   getLoadedAnimationIds(): string[] {
     return Array.from(this.animations.values())
-      .filter(a => a.loaded)
-      .map(a => a.definition.id);
+      .filter((a) => a.loaded)
+      .map((a) => a.definition.id);
   }
 }

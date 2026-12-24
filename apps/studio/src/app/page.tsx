@@ -19,6 +19,8 @@ export default function HomePage() {
     logs,
     fps,
     sensorFrame,
+    animationStatus,
+    animationError,
     handleStateUpdate,
     handleFpsUpdate,
     togglePause,
@@ -59,6 +61,13 @@ export default function HomePage() {
       }
     : null;
 
+  // Animation status display text
+  const animationStatusText =
+    animationStatus === 'loading' ? 'Loading...' :
+    animationStatus === 'ready' ? `${runtimeRef.current?.animationControllerInstance.getLoadedAnimationIds().length ?? 0} loaded` :
+    animationStatus === 'error' ? 'Error' :
+    'Not loaded';
+
   return (
     <div className="app-layout">
       <Toolbar
@@ -89,7 +98,14 @@ export default function HomePage() {
             Resources
           </div>
           <div className="resource-list">
-            <div className="resource-item">Animations: Loading...</div>
+            <div className={`resource-item ${animationStatus === 'error' ? 'resource-item-error' : ''}`}>
+              Animations: {animationStatusText}
+            </div>
+            {animationStatus === 'error' && animationError && (
+              <div className="resource-item-error-detail">
+                {animationError}
+              </div>
+            )}
             <div className="resource-item">Food items: 1 (apple)</div>
             <div className="resource-item">Sensor: Mock (controllable)</div>
           </div>

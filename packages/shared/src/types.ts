@@ -164,3 +164,11 @@ export interface FoodObject {
   state: FoodState;
   type: string;
 }
+
+// Animation loading status
+export type AnimationLoadStatus = 'idle' | 'loading' | 'ready' | 'error';
+
+// Animation manifest (loaded from /pets/{petId}/animations/manifest.json)
+export interface AnimationManifest {
+  animations: AnimationDefinition[];
+}

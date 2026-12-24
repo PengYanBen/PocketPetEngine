@@ -4,7 +4,9 @@
   "private": true,
   "description": "A universal virtual pet engine for HTML5 and ESP32-C3 hardware",
   "scripts": {
+    "predev": "node tools/sync-pets.js",
     "dev": "pnpm --filter @pocket-pet/studio dev",
+    "prebuild": "node tools/sync-pets.js",
     "build": "pnpm -r build",
     "test": "vitest run",
     "test:watch": "vitest",

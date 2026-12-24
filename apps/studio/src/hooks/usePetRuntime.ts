@@ -3,7 +3,7 @@
 import { useRef, useState, useCallback, useEffect } from 'react';
 import { PetRuntime, ErrorLogManager } from '@pocket-pet/core';
 import { MockSensorProvider } from '@pocket-pet/sensor';
-import type { PetState, SensorFrame, GestureEvent } from '@pocket-pet/shared';
+import type { PetState, SensorFrame, GestureEvent, AnimationLoadStatus } from '@pocket-pet/shared';
 import { UI_UPDATE_INTERVAL_MS, CANVAS_LOGICAL_SIZE } from '@pocket-pet/shared';
 import type { LogEntry } from '@pocket-pet/core';
 
@@ -17,6 +17,8 @@ export function usePetRuntime() {
   const [logs, setLogs] = useState<LogEntry[]>([]);
   const [fps, setFps] = useState(60);
   const [sensorFrame, setSensorFrame] = useState<SensorFrame | null>(null);
+  const [animationStatus, setAnimationStatus] = useState<AnimationLoadStatus>('idle');
+  const [animationError, setAnimationError] = useState<string | null>(null);
   const fpsCounterRef = useRef({ frames: 0, lastUpdate: 0 });
 
   useEffect(() => {
@@ -29,6 +31,17 @@ export function usePetRuntime() {
       (window as unknown as { __pocketPet?: { runtime: PetRuntime } }).__pocketPet = { runtime };
     }
 
+    // Load animation resources asynchronously
+    setAnimationStatus('loading');
+    runtime.loadPetAnimations('pikachu')
+      .then(() => {
+        setAnimationStatus(runtime.animationControllerInstance.getLoadStatus());
+      })
+      .catch((err: unknown) => {
+        setAnimationStatus('error');
+        setAnimationError(err instanceof Error ? err.message : String(err));
+      });
+
     const sensorProvider = new MockSensorProvider();
     sensorProvider.start();
     sensorProviderRef.current = sensorProvider;
@@ -40,12 +53,12 @@ export function usePetRuntime() {
 
     // Subscribe to events
     runtime.eventBusInstance.on<GestureEvent>('gesture', (data) => {
-      setGestures(prev => [...prev.slice(-50), data]);
-      setEvents(prev => [...prev.slice(-50), `Gesture: ${data.gesture}`]);
+      setGestures((prev) => [...prev.slice(-50), data]);
+      setEvents((prev) => [...prev.slice(-50), `Gesture: ${data.gesture}`]);
     });
     runtime.eventBusInstance.on('interaction', (data: unknown) => {
       const interaction = data as { type: string };
-      setEvents(prev => [...prev.slice(-50), `Interaction: ${interaction.type}`]);
+      setEvents((prev) => [...prev.slice(-50), `Interaction: ${interaction.type}`]);
     });
 
     // Set initial state
@@ -78,7 +91,7 @@ export function usePetRuntime() {
   }, []);
 
   const togglePause = useCallback(() => {
-    setPaused(p => {
+    setPaused((p) => {
       const newPaused = !p;
       if (runtimeRef.current) {
         runtimeRef.current.setPaused(newPaused);
@@ -138,6 +151,8 @@ export function usePetRuntime() {
     logs,
     fps,
     sensorFrame,
+    animationStatus,
+    animationError,
     handleStateUpdate,
     handleFpsUpdate,
     togglePause,

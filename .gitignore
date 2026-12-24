@@ -11,3 +11,4 @@ Thumbs.db
 *.tsbuildinfo
 test-results/
 playwright-report/
+apps/studio/public/pets/

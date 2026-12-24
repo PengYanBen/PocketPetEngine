@@ -1,5 +1,5 @@
 import { PetBehavior, InteractionType, CANVAS_LOGICAL_SIZE, DEFAULT_STATS, DEFAULT_PERSONALITY } from '@pocket-pet/shared';
-import type { PetState, PetStats as IPetStats, PetPersonality as IPetPersonality, SensorFrame, GestureEvent, FoodObject, PhysicsObject } from '@pocket-pet/shared';
+import type { PetState, PetStats as IPetStats, PetPersonality as IPetPersonality, SensorFrame, GestureEvent, FoodObject, PhysicsObject, AnimationDefinition, AnimationManifest } from '@pocket-pet/shared';
 import { Vector2 } from '../physics/Vector2';
 import { EventBus } from '../events/EventBus';
 import { PetStats } from '../stats/PetStats';
@@ -134,8 +134,56 @@ export class PetRuntime {
       this.handleInteractionInternal(data as { type: InteractionType; position?: Vector2 });
     });
 
+    // If animations are already loaded (e.g. after reset), sync to current behavior
+    if (this.animationController.getLoadStatus() === 'ready') {
+      this.syncAnimationToBehavior(this.fsm.currentState as PetBehavior);
+    }
+
     this.initialized = true;
     this.errorLog.info('PetRuntime', 'PetRuntime initialized successfully');
+  }
+
+  /**
+   * Load animation manifest and all frame images from the server.
+   * Fetches /pets/{petId}/animations/manifest.json, then loads each
+   * animation's frames as HTMLImageElement, verifying naturalWidth > 0.
+   */
+  async loadPetAnimations(petId: string): Promise<void> {
+    this.errorLog.info('PetRuntime', `Loading animations for pet: ${petId}`);
+
+    const manifestUrl = `/pets/${petId}/animations/manifest.json`;
+    let manifest: AnimationManifest;
+
+    try {
+      const response = await fetch(manifestUrl);
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status} ${response.statusText}`);
+      }
+      manifest = (await response.json()) as AnimationManifest;
+    } catch (err) {
+      const msg = `Failed to fetch manifest from ${manifestUrl}: ${err instanceof Error ? err.message : String(err)}`;
+      this.errorLog.error('PetRuntime', msg);
+      throw new Error(msg);
+    }
+
+    if (!manifest.animations || !Array.isArray(manifest.animations)) {
+      const msg = `Manifest at ${manifestUrl} has no animations array`;
+      this.errorLog.error('PetRuntime', msg);
+      throw new Error(msg);
+    }
+
+    await this.animationController.loadAnimations(manifest.animations);
+
+    const status = this.animationController.getLoadStatus();
+    if (status === 'ready') {
+      this.errorLog.info('PetRuntime', `Animations loaded successfully (${manifest.animations.length} animations)`);
+      // Sync current behavior to the newly loaded animations
+      this.syncAnimationToBehavior(this.fsm.currentState as PetBehavior);
+    } else if (status === 'error') {
+      const errMsg = this.animationController.getLoadError();
+      this.errorLog.error('PetRuntime', `Animation load error: ${errMsg}`);
+      throw new Error(`Animation load failed: ${errMsg}`);
+    }
   }
 
   update(deltaTime: number): void {
@@ -372,7 +420,7 @@ export class PetRuntime {
     this.syncVelocityToPhysics();
 
     // Increase satiety
-    const foodIndex = this.foods.findIndex(f => f.id === foodId);
+    const foodIndex = this.foods.findIndex((f) => f.id === foodId);
     if (foodIndex >= 0) {
       const food = this.foods[foodIndex];
       this.stats.satiety = Math.min(100, this.stats.satiety + food.nutritionValue);
@@ -425,7 +473,7 @@ export class PetRuntime {
     };
 
     const animId = animationMap[behavior] || 'idle';
-    if (this.animationController.hasAnimation(animId)) {
+    if (this.animationController.isAnimationReady(animId)) {
       this.animationController.play(animId);
     }
     this.currentAnimation = animId;
