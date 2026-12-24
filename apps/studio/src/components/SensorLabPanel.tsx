@@ -8,7 +8,7 @@ import type { GestureRecognizerConfig } from '@pocket-pet/core';
 
 interface SensorLabPanelProps {
   onSensorFrameChange: (frame: Partial<SensorFrame>) => void;
-  onPresetTrigger: (frames: SensorFrame[], type: 'hold' | 'transient') => void;
+  onPresetTrigger: (frames: SensorFrame[], type: 'hold' | 'transient', displayOnly?: boolean) => void;
   /** Returns true if the preset was handled as a physics impulse (shake/tap/flip). */
   onActionPreset: (id: PresetId) => boolean;
   onResetSensor: () => void;
@@ -89,14 +89,15 @@ export function SensorLabPanel({
   const handlePresetClick = useCallback(
     (presetId: PresetId) => {
       if (!sequenceRef.current) return;
-      // Physics presets (shake / tap / flip) drive the pet DIRECTLY with real burst
-      // impulses so "剧烈摇" actually bounces it off all four walls. This bypasses the
-      // sensor→gesture path, which does not reliably recognise SHAKE_STRONG. Non-physics
-      // presets (tilt / still / lift / put) fall back to sensor-frame injection.
-      if (onActionPreset(presetId)) return;
       const frames = sequenceRef.current.generate(presetId);
       const type = sequenceRef.current.getPresetType(presetId) ?? 'transient';
-      onPresetTrigger(frames, type);
+      // Physics presets (shake / tap / flip) drive the pet DIRECTLY with real burst impulses
+      // so "剧烈摇" actually bounces it off all four walls (they don't reliably flow through
+      // the sensor→gesture path). For these we ALSO inject the same sensor frames into the
+      // Sensor Lab but display-only, so the readouts reflect the action without double-driving
+      // the physics. Non-physics presets (tilt/still/lift/put) inject normally as before.
+      const isPhysics = onActionPreset(presetId);
+      onPresetTrigger(frames, type, isPhysics);
     },
     [onPresetTrigger, onActionPreset]
   );

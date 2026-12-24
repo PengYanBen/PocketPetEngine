@@ -4,7 +4,7 @@ import { useRef, useState, useCallback, useEffect } from 'react';
 import { PetRuntime, ErrorLogManager } from '@pocket-pet/core';
 import { MockSensorProvider } from '@pocket-pet/sensor';
 import type { PetState, SensorFrame, GestureEvent, AnimationLoadStatus } from '@pocket-pet/shared';
-import { UI_UPDATE_INTERVAL_MS, CANVAS_LOGICAL_SIZE } from '@pocket-pet/shared';
+import { UI_UPDATE_INTERVAL_MS, CANVAS_LOGICAL_SIZE, SENSOR_FRAME_INTERVAL_MS } from '@pocket-pet/shared';
 import type { LogEntry } from '@pocket-pet/core';
 import type { GestureRecognizerConfig } from '@pocket-pet/core';
 
@@ -23,6 +23,10 @@ export function usePetRuntime() {
   const [gestureConfig, setGestureConfig] = useState<GestureRecognizerConfig | null>(null);
   const fpsCounterRef = useRef({ frames: 0, lastUpdate: 0 });
   const lastSensorUIUpdateRef = useRef(0);
+  // While set in the future, incoming sensor frames update the Sensor Lab DISPLAY only and
+  // are NOT fed into the runtime (used to replay Action-Preset sensor values without
+  // double-driving the directly-applied physics).
+  const suppressSensorUntilRef = useRef(0);
 
   useEffect(() => {
     const runtime = new PetRuntime();
@@ -51,7 +55,11 @@ export function usePetRuntime() {
 
     // Subscribe to sensor frames — update both Runtime and React UI state
     sensorProvider.onFrame((frame) => {
-      runtime.handleSensorFrame(frame);
+      // During a display-only replay of an Action Preset, update the Sensor Lab readouts but
+      // do NOT feed these frames into the runtime (physics is driven directly by the preset).
+      if (performance.now() >= suppressSensorUntilRef.current) {
+        runtime.handleSensorFrame(frame);
+      }
       // Throttle UI updates to avoid excessive re-renders (every ~200ms)
       const now = performance.now();
       if (now - lastSensorUIUpdateRef.current >= UI_UPDATE_INTERVAL_MS) {
@@ -159,11 +167,20 @@ export function usePetRuntime() {
     }
   }, []);
 
-  const handlePresetTrigger = useCallback((frames: SensorFrame[], type: 'hold' | 'transient') => {
-    if (sensorProviderRef.current) {
+  const handlePresetTrigger = useCallback(
+    (frames: SensorFrame[], type: 'hold' | 'transient', displayOnly = false) => {
+      if (!sensorProviderRef.current) return;
       sensorProviderRef.current.injectSequence(frames, type);
-    }
-  }, []);
+      if (displayOnly) {
+        // Replay the action's sensor values into the Sensor Lab for DISPLAY only. Physics is
+        // driven separately via applyActionPreset, so suppress feeding these frames to the
+        // runtime for the sequence duration (avoid double-driving the pet).
+        const lastTs = frames.length ? frames[frames.length - 1].timestamp : 0;
+        suppressSensorUntilRef.current = performance.now() + lastTs + SENSOR_FRAME_INTERVAL_MS * 2;
+      }
+    },
+    []
+  );
 
   const handleResetSensor = useCallback(() => {
     if (sensorProviderRef.current) {
