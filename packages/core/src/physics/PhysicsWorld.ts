@@ -1,5 +1,5 @@
 import { Vector2 } from './Vector2';
-import { CANVAS_LOGICAL_SIZE, FIXED_TIMESTEP_MS } from '@pocket-pet/shared';
+import { CANVAS_LOGICAL_SIZE, FIXED_TIMESTEP_MS, MAX_FRAME_DELTA_MS } from '@pocket-pet/shared';
 import type { PhysicsObject, Vector2 as IVector2 } from '@pocket-pet/shared';
 
 export interface CollisionEvent {
@@ -15,6 +15,8 @@ export interface PhysicsWorldConfig {
   gravity: number; // pixels per second squared
   defaultFriction: number;
   defaultRestitution: number;
+  /** Global speed cap in px/s (per-object maxSpeed overrides). Guards against explosion. */
+  maxSpeed?: number;
 }
 
 const DEFAULT_CONFIG: PhysicsWorldConfig = {
@@ -26,13 +28,31 @@ const DEFAULT_CONFIG: PhysicsWorldConfig = {
   defaultRestitution: 0.3,
 };
 
+// --- Damping model (time-based, frame-rate independent) ---
+// Horizontal velocity decays as v *= e^(-k*dt). k is a per-second rate.
+//   * On the ground: k = obj.friction (0..1, "grip") * GROUND_FRICTION_RATE_SCALE.
+//     A higher friction value means stronger grip → shorter glide, but still a
+//     smooth exponential stop (never a hard clamp-to-zero).
+//   * In the air: a light constant AIR_DRAG_RATE so horizontal motion is not frozen.
+// Vertical velocity is NEVER damped: falls and jumps stay pure gravity kinematics.
+const AIR_DRAG_RATE = 0.4; // per second
+const GROUND_FRICTION_RATE_SCALE = 3.0;
+const MIN_BOUNCE_SPEED = 5; // px/s — below this a ground bounce is zeroed (settles cleanly)
+const DEFAULT_MAX_SPEED = 600; // px/s global cap — prevents numeric explosion during shake
+
+// Upper bound on fixed sub-steps per update(). Sized so a full clamped frame
+// (MAX_FRAME_DELTA_MS ≈ 250ms → ~15 steps) is always drained without a leftover
+// cliff, while still hard-capping work so we never spiral.
+const MAX_STEPS_PER_FRAME = 20;
+
 export class PhysicsWorld {
   private objects = new Map<string, PhysicsObject>();
   private config: PhysicsWorldConfig;
   private gravityDirection = new Vector2(0, 1); // default: downward
   private collisionCallbacks = new Set<(event: CollisionEvent) => void>();
   private accumulator = 0;
-  private maxStepsPerFrame = 3;
+  private maxStepsPerFrame = MAX_STEPS_PER_FRAME;
+  private maxFrameTimeMs = MAX_FRAME_DELTA_MS;
   private currentStep = 0;
 
   constructor(config?: Partial<PhysicsWorldConfig>) {
@@ -116,10 +136,21 @@ export class PhysicsWorld {
   }
 
   update(deltaTimeMs: number): void {
-    // Fixed timestep accumulator
-    this.accumulator += deltaTimeMs;
+    // Clamp the raw frame delta. After a stall / background-tab resume the browser can
+    // hand us a delta of many seconds. Simulating all of it would either freeze the page
+    // (spiral of death) or teleport the pet. We deliberately drop time BEYOND this clamp
+    // (bounded, documented strategy) while preserving the sub-step remainder so normal
+    // frames remain smooth. See MAX_FRAME_DELTA_MS.
+    let frame = deltaTimeMs;
+    if (!Number.isFinite(frame) || frame < 0) frame = 0;
+    if (frame > this.maxFrameTimeMs) frame = this.maxFrameTimeMs;
+
+    this.accumulator += frame;
     let steps = 0;
 
+    // Consume the accumulator in fixed-size steps. Because the input is clamped, a full
+    // frame is always fully drained here — there is no "cliff" that discards accumulated
+    // time (the previous bug: `if steps>=maxSteps: accumulator = 0` threw away time).
     while (this.accumulator >= FIXED_TIMESTEP_MS && steps < this.maxStepsPerFrame) {
       this.step(FIXED_TIMESTEP_MS / 1000); // convert to seconds
       this.accumulator -= FIXED_TIMESTEP_MS;
@@ -127,10 +158,16 @@ export class PhysicsWorld {
       steps++;
     }
 
-    // Prevent spiral of death
-    if (steps >= this.maxStepsPerFrame) {
-      this.accumulator = 0;
+    // Defensive: only reachable if a caller bypasses the clamp. Keep the fractional
+    // remainder instead of dumping everything, so we never lose unbounded time silently.
+    if (this.accumulator >= FIXED_TIMESTEP_MS) {
+      this.accumulator = this.accumulator % FIXED_TIMESTEP_MS;
     }
+  }
+
+  /** Reset the fixed-timestep accumulator (e.g. right after the page becomes visible again). */
+  resetAccumulator(): void {
+    this.accumulator = 0;
   }
 
   getCurrentStep(): number {
@@ -141,62 +178,72 @@ export class PhysicsWorld {
     const objects = Array.from(this.objects.values());
 
     for (const obj of objects) {
-      // Apply gravity
-      const gravityForce = this.config.gravity * obj.gravityScale;
-      obj.acceleration.x += this.gravityDirection.x * gravityForce;
-      obj.acceleration.y += this.gravityDirection.y * gravityForce;
+      // Box half-extents (fall back to the circle radius when not specified).
+      const halfW = obj.halfWidth ?? obj.collisionRadius;
+      const halfH = obj.halfHeight ?? obj.collisionRadius;
 
-      // Integrate acceleration → velocity
+      // --- 1. Forces → velocity (semi-implicit Euler) ---
+      // Gravity only. Vertical motion is never damped while airborne, so the pet falls
+      // and jumps with correct kinematics.
+      const gravityForce = this.config.gravity * obj.gravityScale;
+      obj.velocity.x += this.gravityDirection.x * gravityForce * dt;
+      obj.velocity.y += this.gravityDirection.y * gravityForce * dt;
+      // Integrate any explicit one-shot external acceleration (normally zero).
       obj.velocity.x += obj.acceleration.x * dt;
       obj.velocity.y += obj.acceleration.y * dt;
 
-      // Apply friction (proportional to velocity, opposite direction)
-      const frictionForce = obj.friction * dt;
-      if (obj.velocity.x !== 0) {
-        const frictionX = Math.sign(obj.velocity.x) * Math.min(Math.abs(obj.velocity.x), frictionForce * 100);
-        obj.velocity.x -= frictionX;
-      }
-      if (obj.velocity.y !== 0) {
-        const frictionY = Math.sign(obj.velocity.y) * Math.min(Math.abs(obj.velocity.y), frictionForce * 100);
-        obj.velocity.y -= frictionY;
+      // --- 2. Damping (horizontal only, time-based, frame-rate independent) ---
+      const grounded = obj.position.y + halfH >= this.config.groundY - 0.5;
+      const kx = grounded ? obj.friction * GROUND_FRICTION_RATE_SCALE : AIR_DRAG_RATE;
+      obj.velocity.x *= Math.exp(-kx * dt);
+
+      // --- 2b. Speed cap (prevents numeric explosion during violent shake) ---
+      const maxSpeed = obj.maxSpeed ?? this.config.maxSpeed ?? DEFAULT_MAX_SPEED;
+      const sp = Math.hypot(obj.velocity.x, obj.velocity.y);
+      if (sp > maxSpeed) {
+        const s2 = maxSpeed / sp;
+        obj.velocity.x *= s2;
+        obj.velocity.y *= s2;
       }
 
-      // Integrate velocity → position
-      obj.position.x += obj.velocity.x * dt;
-      obj.position.y += obj.velocity.y * dt;
-
-      // Reset acceleration for next step
       obj.acceleration.x = 0;
       obj.acceleration.y = 0;
 
-      // Ground collision
-      if (obj.position.y + obj.collisionRadius > this.config.groundY) {
-        obj.position.y = this.config.groundY - obj.collisionRadius;
-        if (obj.velocity.y > 0) {
-          obj.velocity.y = -obj.velocity.y * obj.restitution;
-          // If velocity is very small after bounce, stop
-          if (Math.abs(obj.velocity.y) < 5) {
-            obj.velocity.y = 0;
-          }
-        }
+      // --- 3. Integrate velocity → position (+ angular tumble) ---
+      obj.position.x += obj.velocity.x * dt;
+      obj.position.y += obj.velocity.y * dt;
+      if (obj.angularVelocity) {
+        obj.angularVelocity *= Math.exp(-2.5 * dt);
+        obj.angle = (obj.angle ?? 0) + obj.angularVelocity * dt;
       }
 
-      // Screen boundary collision
-      if (obj.position.x - obj.collisionRadius < 0) {
-        obj.position.x = obj.collisionRadius;
-        obj.velocity.x = -obj.velocity.x * obj.restitution;
+      // --- 4. Four-sided BOX collision with normal restitution ---
+      // bottom / ground
+      if (obj.position.y + halfH > this.config.groundY) {
+        obj.position.y = this.config.groundY - halfH;
+        if (obj.velocity.y > 0) {
+          obj.velocity.y = -obj.velocity.y * obj.restitution;
+          if (Math.abs(obj.velocity.y) < MIN_BOUNCE_SPEED) obj.velocity.y = 0;
+        }
       }
-      if (obj.position.x + obj.collisionRadius > this.config.width) {
-        obj.position.x = this.config.width - obj.collisionRadius;
-        obj.velocity.x = -obj.velocity.x * obj.restitution;
+      // top
+      if (obj.position.y - halfH < 0) {
+        obj.position.y = halfH;
+        if (obj.velocity.y < 0) obj.velocity.y = -obj.velocity.y * obj.restitution;
       }
-      if (obj.position.y - obj.collisionRadius < 0) {
-        obj.position.y = obj.collisionRadius;
-        obj.velocity.y = -obj.velocity.y * obj.restitution;
+      // left
+      if (obj.position.x - halfW < 0) {
+        obj.position.x = halfW;
+        if (obj.velocity.x < 0) obj.velocity.x = -obj.velocity.x * obj.restitution;
+      }
+      // right
+      if (obj.position.x + halfW > this.config.width) {
+        obj.position.x = this.config.width - halfW;
+        if (obj.velocity.x > 0) obj.velocity.x = -obj.velocity.x * obj.restitution;
       }
     }
 
-    // Collision detection between objects
+    // --- 6. Object-object collisions (mass / normal / relative velocity / impulse) ---
     for (let i = 0; i < objects.length; i++) {
       for (let j = i + 1; j < objects.length; j++) {
         const a = objects[i];

@@ -18,23 +18,23 @@ export class FSM {
       PetBehavior.SLIDE_LEFT, PetBehavior.SLIDE_RIGHT,
     ]));
 
-    // LOOK_AROUND can transition to IDLE, WALK, SCARED (+ jump)
+    // LOOK_AROUND can transition to IDLE, WALK, SCARED (+ jump) + reactions
     this.transitionRules.set(PetBehavior.LOOK_AROUND, new Set([
       PetBehavior.IDLE, PetBehavior.WALK, PetBehavior.SCARED, PetBehavior.JUMP, PetBehavior.CHASE_FOOD,
-      PetBehavior.SLIDE_LEFT, PetBehavior.SLIDE_RIGHT,
+      PetBehavior.SLIDE_LEFT, PetBehavior.SLIDE_RIGHT, PetBehavior.DIZZY, PetBehavior.HAPPY,
     ]));
 
-    // WALK can transition to IDLE, RUN, SCARED, EAT, SLEEP (+ jump)
+    // WALK can transition to IDLE, RUN, SCARED, EAT, SLEEP (+ jump) + reactions
     this.transitionRules.set(PetBehavior.WALK, new Set([
       PetBehavior.IDLE, PetBehavior.RUN, PetBehavior.SCARED, PetBehavior.EAT,
       PetBehavior.SLEEP, PetBehavior.PETTED, PetBehavior.JUMP, PetBehavior.CHASE_FOOD,
-      PetBehavior.SLIDE_LEFT, PetBehavior.SLIDE_RIGHT,
+      PetBehavior.SLIDE_LEFT, PetBehavior.SLIDE_RIGHT, PetBehavior.DIZZY, PetBehavior.HAPPY,
     ]));
 
-    // RUN can transition to IDLE, WALK, SCARED (+ jump)
+    // RUN can transition to IDLE, WALK, SCARED (+ jump) + reactions
     this.transitionRules.set(PetBehavior.RUN, new Set([
       PetBehavior.IDLE, PetBehavior.WALK, PetBehavior.SCARED, PetBehavior.JUMP, PetBehavior.CHASE_FOOD,
-      PetBehavior.SLIDE_LEFT, PetBehavior.SLIDE_RIGHT,
+      PetBehavior.SLIDE_LEFT, PetBehavior.SLIDE_RIGHT, PetBehavior.DIZZY, PetBehavior.HAPPY,
     ]));
 
     // EAT can transition to IDLE, HAPPY

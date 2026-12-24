@@ -28,6 +28,7 @@ export default function HomePage() {
     reset,
     feed,
     jump,
+    applyActionPreset,
     handleSensorFrameChange,
     handlePresetTrigger,
     handleResetSensor,
@@ -183,6 +184,7 @@ export default function HomePage() {
         <SensorLabPanel
           onSensorFrameChange={handleSensorFrameChange}
           onPresetTrigger={handlePresetTrigger}
+          onActionPreset={applyActionPreset}
           onResetSensor={handleResetSensor}
           currentFrame={sensorFrame}
           gestureConfig={gestureConfig}

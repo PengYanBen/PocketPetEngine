@@ -6,6 +6,21 @@ const WALK_SPEED = 40;
 const RUN_SPEED = 100;
 const WALL_MARGIN = 16;
 
+// Locomotion acceleration (px/s^2) and small start speeds so the pet EASES into
+// motion instead of snapping to full speed in one frame. Physics friction (in
+// PhysicsWorld) provides the matching glide-out when a behavior stops driving.
+const WALK_ACCEL = 250;        // reaches WALK_SPEED in ~0.13s
+const RUN_ACCEL = 600;         // reaches RUN_SPEED in ~0.15s
+const WALK_START_SPEED = 8;    // initial nudge so movement is visible immediately
+const RUN_START_SPEED = 20;
+
+/** 1-D: move current toward target by at most maxDelta (symmetric). */
+function approachVelocity(current: number, target: number, maxDelta: number): number {
+  if (current < target) return Math.min(target, current + maxDelta);
+  if (current > target) return Math.max(target, current - maxDelta);
+  return target;
+}
+
 // Jump: upward impulse (negative Y is "up" in screen coordinates). Gravity pulls the pet back down.
 const JUMP_IMPULSE = -180;
 // Ground geometry, kept in sync with PhysicsWorld (groundY = height - 20) and the pet collisionRadius.
@@ -84,7 +99,9 @@ export class BehaviorSystem {
 
     // IDLE
     this.handlers.set(PetBehavior.IDLE, {
-      enter: (ctx) => { ctx.velocity.x = 0; },
+      // Keep horizontal momentum on entry: physics ground friction glides the pet to a
+      // natural stop over a few hundred ms (a hard velocity = 0 felt robotic/instant).
+      enter: () => {},
       update: (dt, ctx) => {
         ctx.stats.satiety -= 0.5 * dt / 1000;
         ctx.stats.energy -= 0.3 * dt / 1000;
@@ -120,36 +137,39 @@ export class BehaviorSystem {
     this.handlers.set(PetBehavior.WALK, {
       enter: (ctx) => {
         this.moveDir = Math.random() < 0.5 ? -1 : 1;
-        ctx.velocity.x = this.moveDir * WALK_SPEED;
+        // Start small; update() eases up to WALK_SPEED so motion has a real ramp-in.
+        ctx.velocity.x = this.moveDir * WALK_START_SPEED;
       },
       update: (dt, ctx) => {
         ctx.stats.satiety -= 0.8 * dt / 1000;
         ctx.stats.energy -= 0.5 * dt / 1000;
         ctx.stats.mood += 0.1 * dt / 1000;
-        // Re-apply horizontal velocity every frame so friction cannot stop the pet.
-        // Vertical velocity is left untouched so gravity keeps the pet grounded/falling.
         this.flipDirectionAtWall(ctx);
-        ctx.velocity.x = this.moveDir * WALK_SPEED;
+        // Ease toward the target speed with limited acceleration (no per-frame snap).
+        // Vertical velocity is left to physics/gravity so the pet stays grounded/falling.
+        ctx.velocity.x = approachVelocity(ctx.velocity.x, this.moveDir * WALK_SPEED, WALK_ACCEL * dt / 1000);
         return null;
       },
-      exit: (ctx) => { ctx.velocity.x = 0; },
+      // Keep momentum on exit; physics friction decelerates it (no instant stop).
+      exit: () => {},
     });
 
     // RUN — faster sustained horizontal locomotion
     this.handlers.set(PetBehavior.RUN, {
       enter: (ctx) => {
         this.moveDir = Math.random() < 0.5 ? -1 : 1;
-        ctx.velocity.x = this.moveDir * RUN_SPEED;
+        ctx.velocity.x = this.moveDir * RUN_START_SPEED;
       },
       update: (dt, ctx) => {
         ctx.stats.satiety -= 1.5 * dt / 1000;
         ctx.stats.energy -= 1.2 * dt / 1000;
         ctx.stats.mood += 0.3 * dt / 1000;
         this.flipDirectionAtWall(ctx);
-        ctx.velocity.x = this.moveDir * RUN_SPEED;
+        ctx.velocity.x = approachVelocity(ctx.velocity.x, this.moveDir * RUN_SPEED, RUN_ACCEL * dt / 1000);
         return null;
       },
-      exit: (ctx) => { ctx.velocity.x = 0; },
+      // Keep momentum on exit; physics friction decelerates it (no instant stop).
+      exit: () => {},
     });
 
     // CHASE_FOOD — move toward the food target, slowing when close so we don't overshoot.

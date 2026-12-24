@@ -4,7 +4,7 @@ import { useRef, useEffect, useCallback } from 'react';
 import { CanvasRenderer } from '@pocket-pet/renderer';
 import { PetRuntime } from '@pocket-pet/core';
 import type { PetState } from '@pocket-pet/shared';
-import { CANVAS_LOGICAL_SIZE, UI_UPDATE_INTERVAL_MS } from '@pocket-pet/shared';
+import { CANVAS_LOGICAL_SIZE, UI_UPDATE_INTERVAL_MS, MAX_FRAME_DELTA_MS } from '@pocket-pet/shared';
 
 interface SimulatorCanvasProps {
   runtimeRef: React.MutableRefObject<PetRuntime | null>;
@@ -77,7 +77,10 @@ export function SimulatorCanvas({
       // runs before parent useEffect in React).
       renderer.setAnimationController(runtime.animationControllerInstance);
 
-      const deltaTime = lastTimeRef.current ? timestamp - lastTimeRef.current : 16.67;
+      const rawDelta = lastTimeRef.current ? timestamp - lastTimeRef.current : 16.67;
+      // Hard-cap the frame delta so a background-tab resume / long stall cannot feed a
+      // multi-second step into the simulation (PetRuntime clamps again defensively).
+      const deltaTime = Math.min(rawDelta, MAX_FRAME_DELTA_MS);
       lastTimeRef.current = timestamp;
 
       // Update game logic
@@ -115,6 +118,18 @@ export function SimulatorCanvas({
       lastTimeRef.current = 0;
     };
   }, [paused, runtimeRef, onStateUpdate, onFpsUpdate]);
+
+  // When the tab becomes visible again after being hidden, reset the frame clock so the
+  // first frame after resume uses a normal delta instead of the whole hidden duration.
+  useEffect(() => {
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        lastTimeRef.current = 0;
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => document.removeEventListener('visibilitychange', handleVisibility);
+  }, []);
 
   const handleCanvasClick = useCallback(
     (e: React.MouseEvent<HTMLCanvasElement>) => {

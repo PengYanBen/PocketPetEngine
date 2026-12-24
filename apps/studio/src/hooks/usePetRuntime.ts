@@ -143,6 +143,15 @@ export function usePetRuntime() {
     }
   }, []);
 
+  // Drive a physics Action Preset directly (bypasses the sensor→gesture path, which does
+  // not reliably recognise SHAKE_STRONG, so the violent shake never fired before).
+  const applyActionPreset = useCallback((presetId: string): boolean => {
+    if (runtimeRef.current) {
+      return runtimeRef.current.applyActionPreset(presetId);
+    }
+    return false;
+  }, []);
+
   const handleSensorFrameChange = useCallback((frame: Partial<SensorFrame>) => {
     if (sensorProviderRef.current) {
       sensorProviderRef.current.setSensorFrame(frame);
@@ -189,6 +198,7 @@ export function usePetRuntime() {
     reset,
     feed,
     jump,
+    applyActionPreset,
     handleSensorFrameChange,
     handlePresetTrigger,
     handleResetSensor,

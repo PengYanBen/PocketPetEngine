@@ -196,9 +196,20 @@ export class CanvasRenderer {
     const anchor = this.animationController.getAnchor();
 
     if (frameImg && frameImg.complete && frameImg.naturalWidth > 0) {
-      const x = state.position.x - (anchor?.x ?? 32);
-      const y = state.position.y - (anchor?.y ?? 32);
-      ctx.drawImage(frameImg, x, y, 64, 64);
+      const ax = anchor?.x ?? 32;
+      const ay = anchor?.y ?? 32;
+      const angle = state.angle ?? 0;
+      if (angle !== 0) {
+        // Tumble around the pet center during a violent shake. The renderer NEVER mutates
+        // the physics position — position/angle are owned by the physics layer.
+        ctx.save();
+        ctx.translate(state.position.x, state.position.y);
+        ctx.rotate(angle);
+        ctx.drawImage(frameImg, -ax, -ay, 64, 64);
+        ctx.restore();
+      } else {
+        ctx.drawImage(frameImg, state.position.x - ax, state.position.y - ay, 64, 64);
+      }
     } else {
       // Frame image not yet decoded — show a subtle loading dot
       this.drawLoadingIndicator(ctx, state, '');

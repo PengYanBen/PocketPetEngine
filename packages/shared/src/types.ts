@@ -142,6 +142,8 @@ export interface PetState {
   currentBehavior: PetBehavior;
   stats: PetStats;
   personality: PetPersonality;
+  /** Visual tumble angle in radians (0 = upright). Owned by physics, not the renderer. */
+  angle?: number;
   lastUpdateTime: number;
 }
 
@@ -156,6 +158,14 @@ export interface PhysicsObject {
   friction: number;
   restitution: number;
   collisionRadius: number;
+  /** Optional box half-extents; when set, four-wall collision uses a box instead of a circle. */
+  halfWidth?: number;
+  halfHeight?: number;
+  /** Optional angular state for visual tumbling during a violent shake. */
+  angularVelocity?: number;
+  angle?: number;
+  /** Optional per-object speed cap (px/s). Falls back to the world maxSpeed. */
+  maxSpeed?: number;
   type: 'pet' | 'food';
 }
 

@@ -100,13 +100,15 @@ describe('BehaviorSystem', () => {
     expect(ctx.velocity.y).toBe(0);
   });
 
-  it('WALK exit handler resets velocity to zero', () => {
+  it('WALK exit preserves horizontal momentum (no hard reset) while vertical stays 0', () => {
     const ctx = makeContext();
     system.triggerBehavior(PetBehavior.WALK, ctx);
     expect(ctx.velocity.x).not.toBe(0);
-    // Trigger transition to IDLE
+    const momentum = ctx.velocity.x;
+    // Transition to IDLE: horizontal momentum is KEPT (physics friction glides it to a
+    // stop over time) instead of being zeroed instantly — this is the smooth-stop fix.
     system.triggerBehavior(PetBehavior.IDLE, ctx);
-    expect(ctx.velocity.x).toBe(0);
+    expect(ctx.velocity.x).toBe(momentum);
     expect(ctx.velocity.y).toBe(0);
   });
 

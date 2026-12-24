@@ -1,4 +1,4 @@
-import { PetBehavior, InteractionType, CANVAS_LOGICAL_SIZE, DEFAULT_STATS, DEFAULT_PERSONALITY } from '@pocket-pet/shared';
+import { PetBehavior, InteractionType, CANVAS_LOGICAL_SIZE, DEFAULT_STATS, DEFAULT_PERSONALITY, MAX_FRAME_DELTA_MS } from '@pocket-pet/shared';
 import type { PetState, PetStats as IPetStats, PetPersonality as IPetPersonality, SensorFrame, GestureEvent, FoodObject, PhysicsObject, AnimationDefinition, AnimationManifest } from '@pocket-pet/shared';
 import { Vector2 } from '../physics/Vector2';
 import { EventBus } from '../events/EventBus';
@@ -9,6 +9,8 @@ import { PhysicsWorld } from '../physics/PhysicsWorld';
 import { AnimationController } from '../animation/AnimationController';
 import { GestureRecognizer } from '../gesture/GestureRecognizer';
 import { BehaviorSystem } from '../behavior/BehaviorSystem';
+import { ACTION_PHYSICS_PRESETS, buildShakeBursts } from '../physics/ActionPhysicsPresets';
+import type { ShakePhysicsConfig } from '../physics/ActionPhysicsPresets';
 import { ErrorLogManager } from '../logging/ErrorLogManager';
 import type { BehaviorContext } from '../behavior/BehaviorSystem';
 
@@ -33,6 +35,11 @@ export class PetRuntime {
   private foodTargetId: string | null = null;
   private foodSeq = 0;
   private static readonly MAX_FOODS = 8;
+  // --- Shake ("violent shake → four-wall gravity bounce") state ---
+  private shakeActive = false;
+  private shakeTimer = 0;
+  private burstQueue: { delay: number; angle: number; power: number }[] = [];
+  private petAngle = 0;
 
   get eventBusInstance(): EventBus {
     return this.eventBus;
@@ -83,6 +90,10 @@ export class PetRuntime {
     this.currentAnimation = 'idle';
     this.lastUpdateTime = performance.now();
     this.paused = false;
+    this.shakeActive = false;
+    this.shakeTimer = 0;
+    this.burstQueue = [];
+    this.petAngle = 0;
 
     // Initialize physics world
     this.physicsWorld.initialize(CANVAS_LOGICAL_SIZE.width, CANVAS_LOGICAL_SIZE.height, CANVAS_LOGICAL_SIZE.height - 20);
@@ -98,6 +109,8 @@ export class PetRuntime {
       friction: 0.9,
       restitution: 0, // No bounce on landing → clean, stable ground contact
       collisionRadius: 14,
+      angle: 0,
+      angularVelocity: 0,
       type: 'pet',
     };
     this.physicsWorld.addObject(petObj);
@@ -192,14 +205,48 @@ export class PetRuntime {
   update(deltaTime: number): void {
     if (!this.initialized || this.paused) return;
 
+    // Clamp the frame delta ONCE at the single integration boundary so physics, behavior,
+    // animation and stat decay all advance by the SAME amount of time. Previously physics
+    // clamped internally while behavior/animation used the raw delta, so a tab-switch could
+    // crater stats and skip animations while physics barely moved — a visible desync/jump.
+    let dt = deltaTime;
+    if (!Number.isFinite(dt) || dt < 0) dt = 0;
+    if (dt > MAX_FRAME_DELTA_MS) dt = MAX_FRAME_DELTA_MS;
+    const dtSec = dt / 1000;
+
+    // --- Shake physics mode: "violent shake" becomes four-wall gravity bouncing. ---
+    // While shaking the pet is near-weightless and receives burst impulses; PhysicsWorld
+    // integrates the motion and bounces it off all four walls. Behavior must NOT overwrite
+    // this velocity, so we bypass the behavior velocity control and keep only visuals going.
+    if (this.shakeActive) {
+      const pet = this.physicsWorld.getObject(this.petPhysicsId);
+      if (pet) {
+        this.stepShake(dtSec, pet);
+        this.physicsWorld.update(dt);
+        this.position.set(pet.position.x, pet.position.y);
+        this.velocity.set(pet.velocity.x, pet.velocity.y);
+        this.petAngle = pet.angle ?? 0;
+        this.animationController.update(dt);
+        this.updateFoods(dt);
+        this.stats.clamp();
+        this.lastUpdateTime = performance.now();
+        return;
+      }
+      this.shakeActive = false;
+    }
+
     // Update physics world (fixed timestep internally)
-    this.physicsWorld.update(deltaTime);
+    this.physicsWorld.update(dt);
 
     // Sync pet position from physics
     const petObj = this.physicsWorld.getObject(this.petPhysicsId);
     if (petObj) {
       this.position.set(petObj.position.x, petObj.position.y);
       this.velocity.set(petObj.velocity.x, petObj.velocity.y);
+      // Gently home residual tumble back to upright once no longer shaking.
+      petObj.angularVelocity = (petObj.angularVelocity ?? 0) * Math.exp(-3 * dtSec);
+      petObj.angle = (petObj.angle ?? 0) * Math.exp(-4 * dtSec);
+      this.petAngle = petObj.angle;
     }
 
     // Update behavior system.
@@ -209,7 +256,7 @@ export class PetRuntime {
     // changed the FSM state without ever moving the pet.)
     // Food seeking: pick the nearest (sticky) target and start chasing if the pet is free.
     const foodTarget = this.selectFoodTarget();
-    const context: BehaviorContext = this.buildBehaviorContext(deltaTime);
+    const context: BehaviorContext = this.buildBehaviorContext(dt);
     context.foodTarget = foodTarget ? { x: foodTarget.position.x, y: foodTarget.position.y } : null;
     if (foodTarget) {
       const cur = this.behaviorSystem.getCurrentBehavior();
@@ -220,14 +267,14 @@ export class PetRuntime {
         this.behaviorSystem.triggerBehavior(PetBehavior.CHASE_FOOD, context);
       }
     }
-    this.behaviorSystem.update(deltaTime, context);
+    this.behaviorSystem.update(dt, context);
     this.syncVelocityToPhysics();
 
     // Update animation controller
-    this.animationController.update(deltaTime);
+    this.animationController.update(dt);
 
     // Update food states
-    this.updateFoods(deltaTime);
+    this.updateFoods(dt);
 
     // Clamp stats to valid range [0, 100] every frame
     this.stats.clamp();
@@ -283,6 +330,65 @@ export class PetRuntime {
     return changed;
   }
 
+  /**
+   * Trigger the "violent shake" physics: the pet becomes nearly weightless, receives a
+   * sequence of burst impulses and ricochets off all four walls, then gravity ramps back to
+   * 1 so it drops and settles. Port of the reference stepPetPhysics model, adapted to the
+   * existing PhysicsWorld so it reuses one integrator.
+   */
+  triggerShakePhysics(cfg: ShakePhysicsConfig): void {
+    if (!this.initialized) return;
+    const pet = this.physicsWorld.getObject(this.petPhysicsId);
+    if (!pet) return;
+    this.shakeActive = true;
+    this.shakeTimer = cfg.durationSec;
+    pet.gravityScale = cfg.gravityScale;
+    pet.restitution = cfg.restitution;
+    this.burstQueue = buildShakeBursts(cfg);
+    const ctx = this.buildBehaviorContext(0);
+    this.behaviorSystem.triggerBehavior(cfg.mode as PetBehavior, ctx);
+  }
+
+  /** Apply a named Action Preset that carries a physics impulse (JSON config table). */
+  applyActionPreset(presetId: string): boolean {
+    const cfg = ACTION_PHYSICS_PRESETS[presetId];
+    if (!cfg) return false;
+    this.triggerShakePhysics(cfg);
+    return true;
+  }
+
+  isShaking(): boolean {
+    return this.shakeActive;
+  }
+
+  private stepShake(dtSec: number, pet: PhysicsObject): void {
+    // gravityScale ramp: near-weightless while shaking, then smoothly back to full gravity.
+    this.shakeTimer = Math.max(0, this.shakeTimer - dtSec);
+    if (this.shakeTimer > 0) {
+      pet.gravityScale = Math.min(0.45, pet.gravityScale + dtSec * 0.12);
+    } else {
+      pet.gravityScale = Math.min(1, pet.gravityScale + dtSec * 2.5);
+      if (pet.gravityScale >= 0.999) {
+        pet.gravityScale = 1;
+        pet.restitution = 0; // stop bouncing → clean rest
+        this.shakeActive = false;
+        this.burstQueue = [];
+        const ctx = this.buildBehaviorContext(0);
+        this.behaviorSystem.triggerBehavior(PetBehavior.IDLE, ctx);
+      }
+    }
+    // Multi-burst impulses → a sustained ricochet trajectory across the walls.
+    if (this.burstQueue.length) {
+      for (const b of this.burstQueue) b.delay -= dtSec;
+      while (this.burstQueue.length && this.burstQueue[0].delay <= 0) {
+        const b = this.burstQueue.shift()!;
+        pet.velocity.x += Math.cos(b.angle) * b.power;
+        pet.velocity.y += Math.sin(b.angle) * b.power;
+        pet.angularVelocity = (Math.random() > 0.5 ? 1 : -1) * 10;
+      }
+    }
+  }
+
   handleSensorFrame(frame: SensorFrame): void {
     if (!this.initialized || this.paused) return;
 
@@ -295,14 +401,34 @@ export class PetRuntime {
     // Apply tilt to physics world
     this.physicsWorld.setGravityDirection(frame.roll, frame.pitch);
 
-    // Check for tilt recovery: if currently sliding but tilt has returned to near-level,
-    // transition back to IDLE so the pet stops sliding.
+    // Translate tilt into locomotion intent so "tilt → slide" works continuously:
+    //   - If meaningfully tilted and the pet is in a free state, engage the matching
+    //     SLIDE behavior so gravity visibly carries it sideways (and so autonomous
+    //     random wandering cannot override the tilt).
+    //   - If the device has returned to near-level while sliding, go back to IDLE and let
+    //     physics friction glide the pet to a natural stop.
+    const tiltDeadZone = 5; // degrees — below this the device is considered level
+    const slideDeadZone = 0.08; // ~4.6° horizontal gravity component
+    const gx = this.physicsWorld.getGravityDirection().x;
     const currentBehavior = this.behaviorSystem.getCurrentBehavior();
+    const context: BehaviorContext = this.buildBehaviorContext(0);
+
     if (currentBehavior === PetBehavior.SLIDE_LEFT || currentBehavior === PetBehavior.SLIDE_RIGHT) {
-      const tiltDeadZone = 5; // degrees — below this, consider level
       if (Math.abs(frame.roll) < tiltDeadZone && Math.abs(frame.pitch) < tiltDeadZone) {
-        const context: BehaviorContext = this.buildBehaviorContext(0);
         this.behaviorSystem.triggerBehavior(PetBehavior.IDLE, context);
+        this.syncVelocityToPhysics();
+      }
+    } else if (
+      currentBehavior === PetBehavior.IDLE ||
+      currentBehavior === PetBehavior.WALK ||
+      currentBehavior === PetBehavior.RUN ||
+      currentBehavior === PetBehavior.LOOK_AROUND
+    ) {
+      if (gx > slideDeadZone) {
+        this.behaviorSystem.triggerBehavior(PetBehavior.SLIDE_RIGHT, context);
+        this.syncVelocityToPhysics();
+      } else if (gx < -slideDeadZone) {
+        this.behaviorSystem.triggerBehavior(PetBehavior.SLIDE_LEFT, context);
         this.syncVelocityToPhysics();
       }
     }
@@ -317,11 +443,13 @@ export class PetRuntime {
 
     switch (event.gesture) {
       case 'SHAKE_LIGHT':
+        this.applyActionPreset('shake_light');
+        break;
       case 'SHAKE_MEDIUM':
-        this.behaviorSystem.triggerBehavior(PetBehavior.SCARED, context);
+        this.applyActionPreset('shake_medium');
         break;
       case 'SHAKE_STRONG':
-        this.behaviorSystem.triggerBehavior(PetBehavior.DIZZY, context);
+        this.applyActionPreset('shake_strong');
         break;
       case 'TILT_LEFT':
         // Left tilt → gravity points left → pet slides left
@@ -530,6 +658,7 @@ export class PetRuntime {
       currentBehavior: this.fsm.currentState,
       stats: this.stats.toSnapshot(),
       personality: this.personality.toSnapshot(),
+      angle: this.petAngle,
       lastUpdateTime: this.lastUpdateTime,
     };
   }

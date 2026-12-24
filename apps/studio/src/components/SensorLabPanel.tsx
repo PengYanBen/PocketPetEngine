@@ -9,6 +9,8 @@ import type { GestureRecognizerConfig } from '@pocket-pet/core';
 interface SensorLabPanelProps {
   onSensorFrameChange: (frame: Partial<SensorFrame>) => void;
   onPresetTrigger: (frames: SensorFrame[], type: 'hold' | 'transient') => void;
+  /** Returns true if the preset was handled as a physics impulse (shake/tap/flip). */
+  onActionPreset: (id: PresetId) => boolean;
   onResetSensor: () => void;
   currentFrame: SensorFrame | null;
   gestureConfig: GestureRecognizerConfig | null;
@@ -64,6 +66,7 @@ const ADVANCED_PARAMS: {
 export function SensorLabPanel({
   onSensorFrameChange,
   onPresetTrigger,
+  onActionPreset,
   onResetSensor,
   currentFrame,
   gestureConfig,
@@ -86,11 +89,16 @@ export function SensorLabPanel({
   const handlePresetClick = useCallback(
     (presetId: PresetId) => {
       if (!sequenceRef.current) return;
+      // Physics presets (shake / tap / flip) drive the pet DIRECTLY with real burst
+      // impulses so "剧烈摇" actually bounces it off all four walls. This bypasses the
+      // sensor→gesture path, which does not reliably recognise SHAKE_STRONG. Non-physics
+      // presets (tilt / still / lift / put) fall back to sensor-frame injection.
+      if (onActionPreset(presetId)) return;
       const frames = sequenceRef.current.generate(presetId);
       const type = sequenceRef.current.getPresetType(presetId) ?? 'transient';
       onPresetTrigger(frames, type);
     },
-    [onPresetTrigger]
+    [onPresetTrigger, onActionPreset]
   );
 
   const handleAdvancedParamChange = useCallback(
