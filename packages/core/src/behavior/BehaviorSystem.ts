@@ -276,6 +276,7 @@ export class BehaviorSystem {
     this.behaviorTimer = 0;
     this.stuckTimer = 0;
     this.moveDir = 1;
+    this.changeCallbacks.clear();
   }
 
   update(deltaTime: number, context: BehaviorContext): void {

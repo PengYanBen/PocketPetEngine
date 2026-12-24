@@ -44,6 +44,7 @@ export class PhysicsWorld {
     if (height !== undefined) this.config.height = height;
     if (groundY !== undefined) this.config.groundY = groundY;
     this.objects.clear();
+    this.collisionCallbacks.clear();
     this.gravityDirection.set(0, 1);
     this.accumulator = 0;
     this.currentStep = 0;

@@ -63,6 +63,9 @@ export class PetRuntime {
   }
 
   initialize(): void {
+    // Clean up all event listeners to prevent duplicate handlers on re-init (reset)
+    this.eventBus.clear();
+
     this.errorLog.initialize();
     this.errorLog.info('PetRuntime', 'Initializing PetRuntime');
 
@@ -225,6 +228,9 @@ export class PetRuntime {
 
     // Update food states
     this.updateFoods(deltaTime);
+
+    // Clamp stats to valid range [0, 100] every frame
+    this.stats.clamp();
 
     this.lastUpdateTime = performance.now();
   }

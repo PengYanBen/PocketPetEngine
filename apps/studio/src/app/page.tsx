@@ -64,9 +64,13 @@ export default function HomePage() {
   // Animation status display text
   const animationStatusText =
     animationStatus === 'loading' ? 'Loading...' :
-    animationStatus === 'ready' ? `${runtimeRef.current?.animationControllerInstance.getLoadedAnimationIds().length ?? 0} loaded` :
+    animationStatus === 'ready' ?
+      `${runtimeRef.current?.animationControllerInstance.getLoadedAnimationIds().length ?? 0} loaded` :
     animationStatus === 'error' ? 'Error' :
     'Not loaded';
+
+  // Format stat value for display
+  const fmtStat = (v: number) => Math.round(v).toString();
 
   return (
     <div className="app-layout">
@@ -95,6 +99,30 @@ export default function HomePage() {
           </div>
 
           <div className="panel-section-title" style={{ marginTop: '16px' }}>
+            Live Status
+          </div>
+          <div className="resource-list">
+            <div className="resource-item">
+              Behavior: {state?.currentBehavior ?? '—'}
+            </div>
+            <div className="resource-item">
+              Animation: {state?.currentAnimation ?? '—'}
+            </div>
+            <div className="resource-item">
+              Satiety: {state ? fmtStat(state.stats.satiety) : '—'}
+            </div>
+            <div className="resource-item">
+              Energy: {state ? fmtStat(state.stats.energy) : '—'}
+            </div>
+            <div className="resource-item">
+              Mood: {state ? fmtStat(state.stats.mood) : '—'}
+            </div>
+            <div className="resource-item">
+              Health: {state ? fmtStat(state.stats.health) : '—'}
+            </div>
+          </div>
+
+          <div className="panel-section-title" style={{ marginTop: '16px' }}>
             Resources
           </div>
           <div className="resource-list">
@@ -115,8 +143,12 @@ export default function HomePage() {
           </div>
           <div className="resource-list">
             <div className="resource-item">Canvas: 240×240</div>
-            <div className="resource-item">Ground: Y=220</div>
-            <div className="resource-item">Gravity: 200 px/s²</div>
+            <div className="resource-item">
+              Pet pos: {state ? `(${Math.round(state.position.x)}, ${Math.round(state.position.y)})` : '—'}
+            </div>
+            <div className="resource-item">
+              Velocity: {state ? `(${Math.round(state.velocity.x)}, ${Math.round(state.velocity.y)})` : '—'}
+            </div>
           </div>
         </div>
 
