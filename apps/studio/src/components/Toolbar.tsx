@@ -9,9 +9,10 @@ interface ToolbarProps {
   onTogglePause: () => void;
   onReset: () => void;
   onFeed: () => void;
+  onJump: () => void;
 }
 
-export function Toolbar({ petName, paused, fps, onTogglePause, onReset, onFeed }: ToolbarProps) {
+export function Toolbar({ petName, paused, fps, onTogglePause, onReset, onFeed, onJump }: ToolbarProps) {
   const [showSettings, setShowSettings] = useState(false);
 
   return (
@@ -31,6 +32,9 @@ export function Toolbar({ petName, paused, fps, onTogglePause, onReset, onFeed }
       <div className="toolbar-right">
         <button className="toolbar-btn" onClick={onFeed} title="投喂">
           🍎 Feed
+        </button>
+        <button className="toolbar-btn" onClick={onJump} title="跳跃">
+          🦘 Jump
         </button>
         <button className="toolbar-btn" onClick={onTogglePause} title="暂停/继续">
           {paused ? '▶ Resume' : '⏸ Pause'}

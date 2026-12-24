@@ -24,6 +24,7 @@ export default function HomePage() {
     togglePause,
     reset,
     feed,
+    jump,
     handleSensorFrameChange,
     handlePresetTrigger,
     handleResetSensor,
@@ -67,6 +68,7 @@ export default function HomePage() {
         onTogglePause={togglePause}
         onReset={reset}
         onFeed={feed}
+        onJump={jump}
       />
 
       <div className="main-content">

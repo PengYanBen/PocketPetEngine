@@ -86,9 +86,9 @@ export class PetRuntime {
       velocity: { x: 0, y: 0 },
       acceleration: { x: 0, y: 0 },
       mass: 1.0,
-      gravityScale: 0, // Pet is not affected by gravity by default
+      gravityScale: 1, // Affected by gravity — the pet falls, lands on the ground and can jump
       friction: 0.9,
-      restitution: 0.2,
+      restitution: 0, // No bounce on landing → clean, stable ground contact
       collisionRadius: 14,
       type: 'pet',
     };
@@ -190,6 +190,24 @@ export class PetRuntime {
     if (!this.initialized) return false;
     const context = this.buildBehaviorContext(0);
     const changed = this.behaviorSystem.triggerBehavior(behavior, context);
+    if (changed) this.syncVelocityToPhysics();
+    return changed;
+  }
+
+  /**
+   * Jump — gives the pet a real upward velocity impulse. Gravity pulls it back down and it
+   * lands naturally on the ground. Returns false when the pet can't jump right now (not
+   * initialized, paused, already mid-air, or locked in a non-interruptible behavior like EAT).
+   */
+  jump(): boolean {
+    if (!this.initialized || this.paused) return false;
+    // Only jump when standing on the ground — prevents air-jumping / double-jumping.
+    const pet = this.physicsWorld.getObject(this.petPhysicsId);
+    if (!pet) return false;
+    const groundRestY = CANVAS_LOGICAL_SIZE.height - 20 - pet.collisionRadius;
+    if (pet.position.y < groundRestY - 1) return false;
+    const context = this.buildBehaviorContext(0);
+    const changed = this.behaviorSystem.triggerBehavior(PetBehavior.JUMP, context);
     if (changed) this.syncVelocityToPhysics();
     return changed;
   }

@@ -6,6 +6,12 @@ const WALK_SPEED = 40;
 const RUN_SPEED = 100;
 const WALL_MARGIN = 16;
 
+// Jump: upward impulse (negative Y is "up" in screen coordinates). Gravity pulls the pet back down.
+const JUMP_IMPULSE = -180;
+// Ground geometry, kept in sync with PhysicsWorld (groundY = height - 20) and the pet collisionRadius.
+const GROUND_Y = CANVAS_LOGICAL_SIZE.height - 20;
+const PET_RADIUS = 14;
+
 export interface BehaviorContext {
   stats: PetStats;
   personality: PetPersonality;
@@ -33,6 +39,7 @@ const BEHAVIOR_DEFINITIONS: BehaviorDefinition[] = [
   { id: PetBehavior.LOOK_AROUND, priority: 1, interruptible: true, duration: 3000, nextBehavior: PetBehavior.IDLE },
   { id: PetBehavior.WALK, priority: 2, interruptible: true, duration: 5000, nextBehavior: PetBehavior.IDLE },
   { id: PetBehavior.RUN, priority: 3, interruptible: true, duration: 3000, nextBehavior: PetBehavior.IDLE },
+  { id: PetBehavior.JUMP, priority: 6, interruptible: true, duration: null, nextBehavior: PetBehavior.IDLE },
   { id: PetBehavior.EAT, priority: 5, interruptible: false, duration: 2000, nextBehavior: PetBehavior.IDLE },
   { id: PetBehavior.SLEEP, priority: 1, interruptible: true, duration: null, nextBehavior: null },
   { id: PetBehavior.SCARED, priority: 5, interruptible: false, duration: 1500, nextBehavior: PetBehavior.IDLE },
@@ -60,9 +67,14 @@ export class BehaviorSystem {
   }
 
   private registerDefaultHandlers(): void {
+    // IMPORTANT: behaviors only drive HORIZONTAL velocity (x). Vertical motion (y) is owned by the
+    // physics world (gravity + ground collision), so gravity reliably makes the pet fall, land and
+    // stay on the ground. EXCEPTIONS that intentionally set vertical velocity: JUMP (impulse up)
+    // and SCARED (small hop back). Zeroing y every frame here would freeze a falling pet in mid-air.
+
     // IDLE
     this.handlers.set(PetBehavior.IDLE, {
-      enter: (ctx) => { ctx.velocity.x = 0; ctx.velocity.y = 0; },
+      enter: (ctx) => { ctx.velocity.x = 0; },
       update: (dt, ctx) => {
         ctx.stats.satiety -= 0.5 * dt / 1000;
         ctx.stats.energy -= 0.3 * dt / 1000;
@@ -85,7 +97,7 @@ export class BehaviorSystem {
 
     // LOOK_AROUND
     this.handlers.set(PetBehavior.LOOK_AROUND, {
-      enter: (ctx) => { ctx.velocity.x = 0; ctx.velocity.y = 0; },
+      enter: (ctx) => { ctx.velocity.x = 0; },
       update: (dt, ctx) => {
         ctx.stats.satiety -= 0.3 * dt / 1000;
         ctx.stats.energy -= 0.2 * dt / 1000;
@@ -99,19 +111,18 @@ export class BehaviorSystem {
       enter: (ctx) => {
         this.moveDir = Math.random() < 0.5 ? -1 : 1;
         ctx.velocity.x = this.moveDir * WALK_SPEED;
-        ctx.velocity.y = 0;
       },
       update: (dt, ctx) => {
         ctx.stats.satiety -= 0.8 * dt / 1000;
         ctx.stats.energy -= 0.5 * dt / 1000;
         ctx.stats.mood += 0.1 * dt / 1000;
-        // Re-apply velocity every frame so physics friction cannot stop the pet
+        // Re-apply horizontal velocity every frame so friction cannot stop the pet.
+        // Vertical velocity is left untouched so gravity keeps the pet grounded/falling.
         this.flipDirectionAtWall(ctx);
         ctx.velocity.x = this.moveDir * WALK_SPEED;
-        ctx.velocity.y = 0;
         return null;
       },
-      exit: (ctx) => { ctx.velocity.x = 0; ctx.velocity.y = 0; },
+      exit: (ctx) => { ctx.velocity.x = 0; },
     });
 
     // RUN — faster sustained horizontal locomotion
@@ -119,7 +130,6 @@ export class BehaviorSystem {
       enter: (ctx) => {
         this.moveDir = Math.random() < 0.5 ? -1 : 1;
         ctx.velocity.x = this.moveDir * RUN_SPEED;
-        ctx.velocity.y = 0;
       },
       update: (dt, ctx) => {
         ctx.stats.satiety -= 1.5 * dt / 1000;
@@ -127,15 +137,28 @@ export class BehaviorSystem {
         ctx.stats.mood += 0.3 * dt / 1000;
         this.flipDirectionAtWall(ctx);
         ctx.velocity.x = this.moveDir * RUN_SPEED;
-        ctx.velocity.y = 0;
         return null;
       },
-      exit: (ctx) => { ctx.velocity.x = 0; ctx.velocity.y = 0; },
+      exit: (ctx) => { ctx.velocity.x = 0; },
+    });
+
+    // JUMP — real upward impulse; gravity brings the pet back down to the ground
+    this.handlers.set(PetBehavior.JUMP, {
+      enter: (ctx) => { ctx.velocity.y = JUMP_IMPULSE; },
+      update: (_dt, ctx) => {
+        // Landed once resting on the ground and no longer moving upward
+        const onGround = ctx.position.y >= GROUND_Y - PET_RADIUS - 1;
+        if (onGround && ctx.velocity.y >= 0) {
+          return PetBehavior.IDLE;
+        }
+        return null;
+      },
+      exit: () => {},
     });
 
     // EAT
     this.handlers.set(PetBehavior.EAT, {
-      enter: (ctx) => { ctx.velocity.x = 0; ctx.velocity.y = 0; },
+      enter: (ctx) => { ctx.velocity.x = 0; },
       update: (dt, ctx) => {
         ctx.stats.satiety += 10 * dt / 1000;
         ctx.stats.mood += 0.5 * dt / 1000;
@@ -146,7 +169,7 @@ export class BehaviorSystem {
 
     // SLEEP
     this.handlers.set(PetBehavior.SLEEP, {
-      enter: (ctx) => { ctx.velocity.x = 0; ctx.velocity.y = 0; },
+      enter: (ctx) => { ctx.velocity.x = 0; },
       update: (dt, ctx) => {
         ctx.stats.energy += 5 * dt / 1000;
         ctx.stats.satiety -= 0.1 * dt / 1000;
@@ -170,12 +193,12 @@ export class BehaviorSystem {
         ctx.stats.mood -= 1 * dt / 1000;
         return null;
       },
-      exit: (ctx) => { ctx.velocity.x = 0; ctx.velocity.y = 0; },
+      exit: (ctx) => { ctx.velocity.x = 0; },
     });
 
     // DIZZY
     this.handlers.set(PetBehavior.DIZZY, {
-      enter: (ctx) => { ctx.velocity.x = 0; ctx.velocity.y = 0; },
+      enter: (ctx) => { ctx.velocity.x = 0; },
       update: (dt, ctx) => {
         ctx.stats.mood -= 0.5 * dt / 1000;
         return null;
@@ -185,7 +208,7 @@ export class BehaviorSystem {
 
     // HAPPY
     this.handlers.set(PetBehavior.HAPPY, {
-      enter: (ctx) => { ctx.velocity.x = 0; ctx.velocity.y = 0; },
+      enter: (ctx) => { ctx.velocity.x = 0; },
       update: (dt, ctx) => {
         ctx.stats.mood += 2 * dt / 1000;
         ctx.stats.affection += 1 * dt / 1000;
@@ -196,7 +219,7 @@ export class BehaviorSystem {
 
     // PETTED
     this.handlers.set(PetBehavior.PETTED, {
-      enter: (ctx) => { ctx.velocity.x = 0; ctx.velocity.y = 0; },
+      enter: (ctx) => { ctx.velocity.x = 0; },
       update: (dt, ctx) => {
         ctx.stats.affection += 3 * dt / 1000;
         ctx.stats.mood += 1 * dt / 1000;

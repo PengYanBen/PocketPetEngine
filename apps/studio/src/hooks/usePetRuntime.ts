@@ -102,6 +102,12 @@ export function usePetRuntime() {
     }
   }, []);
 
+  const jump = useCallback(() => {
+    if (runtimeRef.current) {
+      runtimeRef.current.jump();
+    }
+  }, []);
+
   const handleSensorFrameChange = useCallback((frame: Partial<SensorFrame>) => {
     if (sensorProviderRef.current) {
       sensorProviderRef.current.setSensorFrame(frame);
@@ -137,6 +143,7 @@ export function usePetRuntime() {
     togglePause,
     reset,
     feed,
+    jump,
     handleSensorFrameChange,
     handlePresetTrigger,
     handleResetSensor,

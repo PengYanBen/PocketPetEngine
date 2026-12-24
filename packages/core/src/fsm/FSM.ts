@@ -14,23 +14,23 @@ export class FSM {
     this.transitionRules.set(PetBehavior.IDLE, new Set([
       PetBehavior.IDLE, PetBehavior.LOOK_AROUND, PetBehavior.WALK, PetBehavior.RUN,
       PetBehavior.EAT, PetBehavior.SLEEP, PetBehavior.SCARED, PetBehavior.DIZZY,
-      PetBehavior.HAPPY, PetBehavior.PETTED,
+      PetBehavior.HAPPY, PetBehavior.PETTED, PetBehavior.JUMP,
     ]));
 
-    // LOOK_AROUND can transition to IDLE, WALK, SCARED
+    // LOOK_AROUND can transition to IDLE, WALK, SCARED (+ jump)
     this.transitionRules.set(PetBehavior.LOOK_AROUND, new Set([
-      PetBehavior.IDLE, PetBehavior.WALK, PetBehavior.SCARED,
+      PetBehavior.IDLE, PetBehavior.WALK, PetBehavior.SCARED, PetBehavior.JUMP,
     ]));
 
-    // WALK can transition to IDLE, RUN, SCARED, EAT, SLEEP
+    // WALK can transition to IDLE, RUN, SCARED, EAT, SLEEP (+ jump)
     this.transitionRules.set(PetBehavior.WALK, new Set([
       PetBehavior.IDLE, PetBehavior.RUN, PetBehavior.SCARED, PetBehavior.EAT,
-      PetBehavior.SLEEP, PetBehavior.PETTED,
+      PetBehavior.SLEEP, PetBehavior.PETTED, PetBehavior.JUMP,
     ]));
 
-    // RUN can transition to IDLE, WALK, SCARED
+    // RUN can transition to IDLE, WALK, SCARED (+ jump)
     this.transitionRules.set(PetBehavior.RUN, new Set([
-      PetBehavior.IDLE, PetBehavior.WALK, PetBehavior.SCARED,
+      PetBehavior.IDLE, PetBehavior.WALK, PetBehavior.SCARED, PetBehavior.JUMP,
     ]));
 
     // EAT can transition to IDLE, HAPPY
@@ -58,9 +58,16 @@ export class FSM {
       PetBehavior.IDLE,
     ]));
 
-    // PETTED can transition to HAPPY, IDLE
+    // PETTED can transition to HAPPY, IDLE (+ jump)
     this.transitionRules.set(PetBehavior.PETTED, new Set([
-      PetBehavior.HAPPY, PetBehavior.IDLE,
+      PetBehavior.HAPPY, PetBehavior.IDLE, PetBehavior.JUMP,
+    ]));
+
+    // JUMP is a transient state: returns to IDLE on landing, and (being interruptible when
+    // mid-air) may be interrupted by higher-priority reactions. Allow it to reach ground states.
+    this.transitionRules.set(PetBehavior.JUMP, new Set([
+      PetBehavior.IDLE, PetBehavior.WALK, PetBehavior.RUN, PetBehavior.LOOK_AROUND,
+      PetBehavior.SCARED, PetBehavior.EAT, PetBehavior.DIZZY, PetBehavior.HAPPY, PetBehavior.PETTED,
     ]));
   }
 
