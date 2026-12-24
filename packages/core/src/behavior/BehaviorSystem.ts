@@ -12,12 +12,19 @@ const JUMP_IMPULSE = -180;
 const GROUND_Y = CANVAS_LOGICAL_SIZE.height - 20;
 const PET_RADIUS = 14;
 
+// Food-chase steering (pixels/sec; distances in px).
+const CHASE_SPEED = 90;
+const CHASE_SLOW_RADIUS = 28; // start slowing within this distance
+const CHASE_STOP_RADIUS = 12; // close enough; contact handles the eat
+
 export interface BehaviorContext {
   stats: PetStats;
   personality: PetPersonality;
   position: { x: number; y: number };
   velocity: { x: number; y: number };
   deltaTime: number;
+  /** Optional current food target position (used by CHASE_FOOD). */
+  foodTarget?: { x: number; y: number } | null;
 }
 
 export interface BehaviorDefinition {
@@ -39,6 +46,7 @@ const BEHAVIOR_DEFINITIONS: BehaviorDefinition[] = [
   { id: PetBehavior.LOOK_AROUND, priority: 1, interruptible: true, duration: 3000, nextBehavior: PetBehavior.IDLE },
   { id: PetBehavior.WALK, priority: 2, interruptible: true, duration: 5000, nextBehavior: PetBehavior.IDLE },
   { id: PetBehavior.RUN, priority: 3, interruptible: true, duration: 3000, nextBehavior: PetBehavior.IDLE },
+  { id: PetBehavior.CHASE_FOOD, priority: 4, interruptible: true, duration: null, nextBehavior: PetBehavior.IDLE },
   { id: PetBehavior.JUMP, priority: 6, interruptible: true, duration: null, nextBehavior: PetBehavior.IDLE },
   { id: PetBehavior.EAT, priority: 5, interruptible: false, duration: 2000, nextBehavior: PetBehavior.IDLE },
   { id: PetBehavior.SLEEP, priority: 1, interruptible: true, duration: null, nextBehavior: null },
@@ -137,6 +145,30 @@ export class BehaviorSystem {
         ctx.stats.mood += 0.3 * dt / 1000;
         this.flipDirectionAtWall(ctx);
         ctx.velocity.x = this.moveDir * RUN_SPEED;
+        return null;
+      },
+      exit: (ctx) => { ctx.velocity.x = 0; },
+    });
+
+    // CHASE_FOOD — move toward the food target, slowing when close so we don't overshoot.
+    this.handlers.set(PetBehavior.CHASE_FOOD, {
+      enter: () => {},
+      update: (dt, ctx) => {
+        const target = ctx.foodTarget;
+        if (!target) return PetBehavior.IDLE;
+        const dx = target.x - ctx.position.x;
+        const dist = Math.abs(dx);
+        if (dist <= CHASE_STOP_RADIUS) {
+          ctx.velocity.x = 0; // within reach; the physics contact will trigger EAT
+          return null;
+        }
+        const dir = dx >= 0 ? 1 : -1;
+        const speed = dist < CHASE_SLOW_RADIUS
+          ? Math.max(15, CHASE_SPEED * (dist / CHASE_SLOW_RADIUS))
+          : CHASE_SPEED;
+        ctx.velocity.x = dir * speed; // vertical left to physics/gravity
+        ctx.stats.satiety -= 0.6 * dt / 1000;
+        ctx.stats.energy -= 0.4 * dt / 1000;
         return null;
       },
       exit: (ctx) => { ctx.velocity.x = 0; },

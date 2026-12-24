@@ -30,6 +30,9 @@ export class PetRuntime {
   private paused = false;
   private petPhysicsId = 'pet';
   private foods: FoodObject[] = [];
+  private foodTargetId: string | null = null;
+  private foodSeq = 0;
+  private static readonly MAX_FOODS = 8;
 
   get eventBusInstance(): EventBus {
     return this.eventBus;
@@ -72,6 +75,8 @@ export class PetRuntime {
     this.gestureRecognizer.initialize();
     this.animationController.stop();
     this.foods = [];
+    this.foodTargetId = null;
+    this.foodSeq = 0;
     this.currentAnimation = 'idle';
     this.lastUpdateTime = performance.now();
     this.paused = false;
@@ -151,7 +156,19 @@ export class PetRuntime {
     // behavior sets during update is retained, then push that velocity back into
     // the physics body. (Previously a copy was mutated but discarded, so WALK/RUN
     // changed the FSM state without ever moving the pet.)
+    // Food seeking: pick the nearest (sticky) target and start chasing if the pet is free.
+    const foodTarget = this.selectFoodTarget();
     const context: BehaviorContext = this.buildBehaviorContext(deltaTime);
+    context.foodTarget = foodTarget ? { x: foodTarget.position.x, y: foodTarget.position.y } : null;
+    if (foodTarget) {
+      const cur = this.behaviorSystem.getCurrentBehavior();
+      if (
+        cur !== PetBehavior.CHASE_FOOD &&
+        (cur === PetBehavior.IDLE || cur === PetBehavior.WALK || cur === PetBehavior.RUN || cur === PetBehavior.LOOK_AROUND)
+      ) {
+        this.behaviorSystem.triggerBehavior(PetBehavior.CHASE_FOOD, context);
+      }
+    }
     this.behaviorSystem.update(deltaTime, context);
     this.syncVelocityToPhysics();
 
@@ -285,20 +302,49 @@ export class PetRuntime {
     this.syncVelocityToPhysics();
   }
 
+  /** Nearest food with hysteresis so the target does not flip between near-equal foods. */
+  private selectFoodTarget(): FoodObject | null {
+    if (this.foods.length === 0) {
+      this.foodTargetId = null;
+      return null;
+    }
+    let nearest: FoodObject | null = null;
+    let nearestD = Infinity;
+    for (const f of this.foods) {
+      const d = Math.hypot(f.position.x - this.position.x, f.position.y - this.position.y);
+      if (d < nearestD) { nearestD = d; nearest = f; }
+    }
+    const cur = this.foodTargetId ? this.foods.find((f) => f.id === this.foodTargetId) : undefined;
+    if (cur) {
+      const curD = Math.hypot(cur.position.x - this.position.x, cur.position.y - this.position.y);
+      // Keep the current target unless another food is clearly (>30px) closer.
+      if (curD <= nearestD + 30) return cur;
+    }
+    this.foodTargetId = nearest ? nearest.id : null;
+    return nearest;
+  }
+
   private spawnFood(): void {
-    const foodId = `food-${Date.now()}`;
+    // Cap simultaneous foods so they cannot accumulate without bound.
+    if (this.foods.length >= PetRuntime.MAX_FOODS) {
+      const oldest = this.foods.shift();
+      if (oldest) this.physicsWorld.removeObject(oldest.id);
+    }
+    const foodId = `food-${Date.now()}-${this.foodSeq++}`;
     const foodX = Math.random() * (CANVAS_LOGICAL_SIZE.width - 40) + 20;
     const foodY = 10;
+    // Small random horizontal velocity so the food drops and rolls before settling.
+    const vx = (Math.random() - 0.5) * 60;
 
     const foodObj: PhysicsObject = {
       id: foodId,
       position: { x: foodX, y: foodY },
-      velocity: { x: 0, y: 0 },
+      velocity: { x: vx, y: 0 },
       acceleration: { x: 0, y: 0 },
       mass: 0.3,
       gravityScale: 1.0,
       friction: 0.7,
-      restitution: 0.4,
+      restitution: 0.25,
       collisionRadius: 4,
       type: 'food',
     };
@@ -307,7 +353,7 @@ export class PetRuntime {
     const food: FoodObject = {
       id: foodId,
       position: { x: foodX, y: foodY },
-      velocity: { x: 0, y: 0 },
+      velocity: { x: vx, y: 0 },
       acceleration: { x: 0, y: 0 },
       collisionRadius: 4,
       nutritionValue: 15,
@@ -332,6 +378,7 @@ export class PetRuntime {
       this.stats.satiety = Math.min(100, this.stats.satiety + food.nutritionValue);
       this.foods.splice(foodIndex, 1);
     }
+    if (this.foodTargetId === foodId) this.foodTargetId = null;
 
     // Remove food from physics world
     this.physicsWorld.removeObject(foodId);
@@ -366,6 +413,7 @@ export class PetRuntime {
       LOOK_AROUND: 'idle',
       WALK: 'walk',
       RUN: 'run',
+      CHASE_FOOD: 'run',
       JUMP: 'idle',
       EAT: 'eat',
       SLEEP: 'sleep',
@@ -410,6 +458,10 @@ export class PetRuntime {
 
   getFoods(): FoodObject[] {
     return [...this.foods];
+  }
+
+  getFoodTargetId(): string | null {
+    return this.foodTargetId;
   }
 
   save(): Promise<void> {

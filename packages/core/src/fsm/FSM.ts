@@ -14,23 +14,23 @@ export class FSM {
     this.transitionRules.set(PetBehavior.IDLE, new Set([
       PetBehavior.IDLE, PetBehavior.LOOK_AROUND, PetBehavior.WALK, PetBehavior.RUN,
       PetBehavior.EAT, PetBehavior.SLEEP, PetBehavior.SCARED, PetBehavior.DIZZY,
-      PetBehavior.HAPPY, PetBehavior.PETTED, PetBehavior.JUMP,
+      PetBehavior.HAPPY, PetBehavior.PETTED, PetBehavior.JUMP, PetBehavior.CHASE_FOOD,
     ]));
 
     // LOOK_AROUND can transition to IDLE, WALK, SCARED (+ jump)
     this.transitionRules.set(PetBehavior.LOOK_AROUND, new Set([
-      PetBehavior.IDLE, PetBehavior.WALK, PetBehavior.SCARED, PetBehavior.JUMP,
+      PetBehavior.IDLE, PetBehavior.WALK, PetBehavior.SCARED, PetBehavior.JUMP, PetBehavior.CHASE_FOOD,
     ]));
 
     // WALK can transition to IDLE, RUN, SCARED, EAT, SLEEP (+ jump)
     this.transitionRules.set(PetBehavior.WALK, new Set([
       PetBehavior.IDLE, PetBehavior.RUN, PetBehavior.SCARED, PetBehavior.EAT,
-      PetBehavior.SLEEP, PetBehavior.PETTED, PetBehavior.JUMP,
+      PetBehavior.SLEEP, PetBehavior.PETTED, PetBehavior.JUMP, PetBehavior.CHASE_FOOD,
     ]));
 
     // RUN can transition to IDLE, WALK, SCARED (+ jump)
     this.transitionRules.set(PetBehavior.RUN, new Set([
-      PetBehavior.IDLE, PetBehavior.WALK, PetBehavior.SCARED, PetBehavior.JUMP,
+      PetBehavior.IDLE, PetBehavior.WALK, PetBehavior.SCARED, PetBehavior.JUMP, PetBehavior.CHASE_FOOD,
     ]));
 
     // EAT can transition to IDLE, HAPPY
@@ -60,7 +60,7 @@ export class FSM {
 
     // PETTED can transition to HAPPY, IDLE (+ jump)
     this.transitionRules.set(PetBehavior.PETTED, new Set([
-      PetBehavior.HAPPY, PetBehavior.IDLE, PetBehavior.JUMP,
+      PetBehavior.HAPPY, PetBehavior.IDLE, PetBehavior.JUMP, PetBehavior.CHASE_FOOD,
     ]));
 
     // JUMP is a transient state: returns to IDLE on landing, and (being interruptible when
@@ -68,6 +68,12 @@ export class FSM {
     this.transitionRules.set(PetBehavior.JUMP, new Set([
       PetBehavior.IDLE, PetBehavior.WALK, PetBehavior.RUN, PetBehavior.LOOK_AROUND,
       PetBehavior.SCARED, PetBehavior.EAT, PetBehavior.DIZZY, PetBehavior.HAPPY, PetBehavior.PETTED,
+    ]));
+
+    // CHASE_FOOD — pet pursuing a food target; leaves on contact / when target gone.
+    this.transitionRules.set(PetBehavior.CHASE_FOOD, new Set([
+      PetBehavior.IDLE, PetBehavior.WALK, PetBehavior.RUN, PetBehavior.LOOK_AROUND,
+      PetBehavior.EAT, PetBehavior.SCARED, PetBehavior.DIZZY, PetBehavior.HAPPY, PetBehavior.PETTED, PetBehavior.JUMP,
     ]));
   }
 

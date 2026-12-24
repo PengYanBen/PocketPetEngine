@@ -39,6 +39,7 @@ export enum PetBehavior {
   LOOK_AROUND = 'LOOK_AROUND',
   WALK = 'WALK',
   RUN = 'RUN',
+  CHASE_FOOD = 'CHASE_FOOD',
   JUMP = 'JUMP',
   EAT = 'EAT',
   SLEEP = 'SLEEP',
