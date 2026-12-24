@@ -74,20 +74,27 @@ export class PhysicsWorld {
   }
 
   setGravityDirection(roll: number, pitch: number): void {
-    // Convert roll/pitch angles (degrees) to screen coordinate gravity vector
-    // Roll: rotation around X axis (tilt left/right) → affects X direction
-    // Pitch: rotation around Y axis (tilt forward/backward) → affects Y direction
-    const rollRad = roll * Math.PI / 180;
-    const pitchRad = pitch * Math.PI / 180;
+    // Map device tilt (roll/pitch, degrees) to the 2D gravity direction of the logical
+    // canvas (X = right, Y = down). All game logic shares this coordinate convention.
+    //
+    // Angle convention (documented, deterministic):
+    //   roll  > 0 : tilt RIGHT      → gravity gains +X (leans right)
+    //   roll  < 0 : tilt LEFT       → gravity gains -X (leans left)
+    //   pitch > 0 : lean FORWARD    → gravity gains +X (forward drift)
+    //   pitch < 0 : lean BACKWARD   → gravity gains -X (backward drift)
+    //   (0, 0)    : level           → gravity straight down (0, 1)
+    //
+    // Pitch MUST contribute a real horizontal component; otherwise normalizing
+    // (0, cos(pitch)) collapses back to (0, 1) and pitch would have no visible effect.
+    const rollRad = (roll * Math.PI) / 180;
+    const pitchRad = (pitch * Math.PI) / 180;
 
-    // In screen coords: X right, Y down
-    // Roll right (positive) → gravity pulls right
-    // Pitch forward (positive) → gravity pulls down more
-    // Pitch backward (negative) → gravity pulls up (less downward)
-    const gx = Math.sin(rollRad);
+    // Horizontal: roll steers left/right; pitch adds a forward/back lean.
+    const gx = Math.sin(rollRad) + Math.sin(pitchRad) * Math.cos(rollRad);
+    // Vertical: shrinks as either tilt grows.
     const gy = Math.cos(rollRad) * Math.cos(pitchRad);
 
-    // Normalize to maintain consistent gravity magnitude
+    // Normalize so gravity magnitude stays consistent regardless of tilt.
     const len = Math.sqrt(gx * gx + gy * gy);
     if (len > 0.001) {
       this.gravityDirection.set(gx / len, gy / len);
