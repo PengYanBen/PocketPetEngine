@@ -17,7 +17,8 @@ export class CanvasRenderer {
     canvas.width = this.logicalSize.width;
     canvas.height = this.logicalSize.height;
 
-    const displaySize = 480;
+    // Display size: use CSS to control visible size, set a reasonable default
+    const displaySize = 320;
     canvas.style.width = `${displaySize}px`;
     canvas.style.height = `${displaySize}px`;
     this.scale = displaySize / this.logicalSize.width;
