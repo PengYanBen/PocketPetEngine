@@ -146,21 +146,14 @@ export class PetRuntime {
       this.velocity.set(petObj.velocity.x, petObj.velocity.y);
     }
 
-    // Update behavior system
-    const context: BehaviorContext = {
-      stats: this.stats,
-      personality: this.personality,
-      position: { x: this.position.x, y: this.position.y },
-      velocity: { x: this.velocity.x, y: this.velocity.y },
-      deltaTime,
-    };
+    // Update behavior system.
+    // IMPORTANT: pass this.velocity by reference (NOT a copy) so any velocity the
+    // behavior sets during update is retained, then push that velocity back into
+    // the physics body. (Previously a copy was mutated but discarded, so WALK/RUN
+    // changed the FSM state without ever moving the pet.)
+    const context: BehaviorContext = this.buildBehaviorContext(deltaTime);
     this.behaviorSystem.update(deltaTime, context);
-
-    // Sync velocity back to physics from behavior
-    if (petObj) {
-      petObj.velocity.x = this.velocity.x;
-      petObj.velocity.y = this.velocity.y;
-    }
+    this.syncVelocityToPhysics();
 
     // Update animation controller
     this.animationController.update(deltaTime);
@@ -169,6 +162,36 @@ export class PetRuntime {
     this.updateFoods(deltaTime);
 
     this.lastUpdateTime = performance.now();
+  }
+
+  private buildBehaviorContext(deltaTime: number): BehaviorContext {
+    return {
+      stats: this.stats,
+      personality: this.personality,
+      position: { x: this.position.x, y: this.position.y },
+      velocity: this.velocity, // share the live Vector2 so behavior writes are not lost
+      deltaTime,
+    };
+  }
+
+  private syncVelocityToPhysics(): void {
+    const petObj = this.physicsWorld.getObject(this.petPhysicsId);
+    if (petObj) {
+      petObj.velocity.x = this.velocity.x;
+      petObj.velocity.y = this.velocity.y;
+    }
+  }
+
+  /**
+   * Programmatically trigger a behavior (used by Studio controls and tests).
+   * Guarantees that any velocity the behavior sets is written to the physics body.
+   */
+  triggerBehavior(behavior: PetBehavior): boolean {
+    if (!this.initialized) return false;
+    const context = this.buildBehaviorContext(0);
+    const changed = this.behaviorSystem.triggerBehavior(behavior, context);
+    if (changed) this.syncVelocityToPhysics();
+    return changed;
   }
 
   handleSensorFrame(frame: SensorFrame): void {
@@ -189,13 +212,7 @@ export class PetRuntime {
   }
 
   private handleGestureInternal(event: GestureEvent): void {
-    const context: BehaviorContext = {
-      stats: this.stats,
-      personality: this.personality,
-      position: { x: this.position.x, y: this.position.y },
-      velocity: { x: this.velocity.x, y: this.velocity.y },
-      deltaTime: 0,
-    };
+    const context: BehaviorContext = this.buildBehaviorContext(0);
 
     switch (event.gesture) {
       case 'SHAKE_LIGHT':
@@ -230,6 +247,8 @@ export class PetRuntime {
         // No action needed
         break;
     }
+
+    this.syncVelocityToPhysics();
   }
 
   handleInteraction(event: { type: InteractionType; position?: Vector2 }): void {
@@ -237,19 +256,15 @@ export class PetRuntime {
   }
 
   private handleInteractionInternal(event: { type: InteractionType; position?: Vector2 }): void {
-    const context: BehaviorContext = {
-      stats: this.stats,
-      personality: this.personality,
-      position: { x: this.position.x, y: this.position.y },
-      velocity: { x: this.velocity.x, y: this.velocity.y },
-      deltaTime: 0,
-    };
+    const context: BehaviorContext = this.buildBehaviorContext(0);
 
     if (event.type === InteractionType.PET) {
       this.behaviorSystem.triggerBehavior(PetBehavior.PETTED, context);
     } else if (event.type === InteractionType.FEED) {
       this.spawnFood();
     }
+
+    this.syncVelocityToPhysics();
   }
 
   private spawnFood(): void {
@@ -286,16 +301,11 @@ export class PetRuntime {
   }
 
   private handleFoodCollision(foodId: string): void {
-    const context: BehaviorContext = {
-      stats: this.stats,
-      personality: this.personality,
-      position: { x: this.position.x, y: this.position.y },
-      velocity: { x: this.velocity.x, y: this.velocity.y },
-      deltaTime: 0,
-    };
+    const context: BehaviorContext = this.buildBehaviorContext(0);
 
     // Trigger EAT behavior
     this.behaviorSystem.triggerBehavior(PetBehavior.EAT, context);
+    this.syncVelocityToPhysics();
 
     // Increase satiety
     const foodIndex = this.foods.findIndex(f => f.id === foodId);

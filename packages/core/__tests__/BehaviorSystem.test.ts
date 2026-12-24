@@ -93,11 +93,11 @@ describe('BehaviorSystem', () => {
     expect(callback).not.toHaveBeenCalled();
   });
 
-  it('WALK enter handler sets velocity', () => {
+  it('WALK enter handler sets horizontal velocity', () => {
     const ctx = makeContext();
     system.triggerBehavior(PetBehavior.WALK, ctx);
-    expect(ctx.velocity.x).not.toBe(0);
-    expect(ctx.velocity.y).not.toBe(0);
+    expect(Math.abs(ctx.velocity.x)).toBeGreaterThan(0);
+    expect(ctx.velocity.y).toBe(0);
   });
 
   it('WALK exit handler resets velocity to zero', () => {

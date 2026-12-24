@@ -1,5 +1,10 @@
-import { PetBehavior } from '@pocket-pet/shared';
+import { PetBehavior, CANVAS_LOGICAL_SIZE } from '@pocket-pet/shared';
 import type { PetStats, PetPersonality } from '@pocket-pet/shared';
+
+// Locomotion speeds in pixels/sec. RUN must be clearly faster than WALK.
+const WALK_SPEED = 40;
+const RUN_SPEED = 100;
+const WALL_MARGIN = 16;
 
 export interface BehaviorContext {
   stats: PetStats;
@@ -45,6 +50,7 @@ export class BehaviorSystem {
   private changeCallbacks = new Set<(behavior: PetBehavior, previous: PetBehavior) => void>();
   private stuckTimer = 0;
   private maxStuckTime = 30000; // 30 seconds without change = stuck
+  private moveDir = 1; // horizontal locomotion direction: -1 = left, +1 = right
 
   constructor() {
     for (const def of BEHAVIOR_DEFINITIONS) {
@@ -61,8 +67,11 @@ export class BehaviorSystem {
         ctx.stats.satiety -= 0.5 * dt / 1000;
         ctx.stats.energy -= 0.3 * dt / 1000;
         ctx.stats.mood -= 0.2 * dt / 1000;
-        // Occasionally look around
-        if (Math.random() < 0.001 * dt) {
+        // Occasionally become active on its own: look around, walk or run
+        if (Math.random() < 0.0015 * dt) {
+          const r = Math.random();
+          if (r < 0.45) return PetBehavior.WALK;
+          if (r < 0.6) return PetBehavior.RUN;
           return PetBehavior.LOOK_AROUND;
         }
         // Low energy → sleep
@@ -85,34 +94,40 @@ export class BehaviorSystem {
       exit: () => {},
     });
 
-    // WALK
+    // WALK — sustained horizontal locomotion (left/right)
     this.handlers.set(PetBehavior.WALK, {
       enter: (ctx) => {
-        // Start moving in a random direction
-        const angle = Math.random() * Math.PI * 2;
-        ctx.velocity.x = Math.cos(angle) * 20;
-        ctx.velocity.y = Math.sin(angle) * 20;
+        this.moveDir = Math.random() < 0.5 ? -1 : 1;
+        ctx.velocity.x = this.moveDir * WALK_SPEED;
+        ctx.velocity.y = 0;
       },
       update: (dt, ctx) => {
         ctx.stats.satiety -= 0.8 * dt / 1000;
         ctx.stats.energy -= 0.5 * dt / 1000;
         ctx.stats.mood += 0.1 * dt / 1000;
+        // Re-apply velocity every frame so physics friction cannot stop the pet
+        this.flipDirectionAtWall(ctx);
+        ctx.velocity.x = this.moveDir * WALK_SPEED;
+        ctx.velocity.y = 0;
         return null;
       },
       exit: (ctx) => { ctx.velocity.x = 0; ctx.velocity.y = 0; },
     });
 
-    // RUN
+    // RUN — faster sustained horizontal locomotion
     this.handlers.set(PetBehavior.RUN, {
       enter: (ctx) => {
-        const angle = Math.random() * Math.PI * 2;
-        ctx.velocity.x = Math.cos(angle) * 50;
-        ctx.velocity.y = Math.sin(angle) * 50;
+        this.moveDir = Math.random() < 0.5 ? -1 : 1;
+        ctx.velocity.x = this.moveDir * RUN_SPEED;
+        ctx.velocity.y = 0;
       },
       update: (dt, ctx) => {
         ctx.stats.satiety -= 1.5 * dt / 1000;
         ctx.stats.energy -= 1.2 * dt / 1000;
         ctx.stats.mood += 0.3 * dt / 1000;
+        this.flipDirectionAtWall(ctx);
+        ctx.velocity.x = this.moveDir * RUN_SPEED;
+        ctx.velocity.y = 0;
         return null;
       },
       exit: (ctx) => { ctx.velocity.x = 0; ctx.velocity.y = 0; },
@@ -192,11 +207,20 @@ export class BehaviorSystem {
     });
   }
 
+  private flipDirectionAtWall(ctx: BehaviorContext): void {
+    if (ctx.position.x <= WALL_MARGIN && this.moveDir < 0) {
+      this.moveDir = 1;
+    } else if (ctx.position.x >= CANVAS_LOGICAL_SIZE.width - WALL_MARGIN && this.moveDir > 0) {
+      this.moveDir = -1;
+    }
+  }
+
   initialize(): void {
     this.currentBehavior = PetBehavior.IDLE;
     this.previousBehavior = PetBehavior.IDLE;
     this.behaviorTimer = 0;
     this.stuckTimer = 0;
+    this.moveDir = 1;
   }
 
   update(deltaTime: number, context: BehaviorContext): void {
@@ -331,5 +355,6 @@ export class BehaviorSystem {
     this.previousBehavior = PetBehavior.IDLE;
     this.behaviorTimer = 0;
     this.stuckTimer = 0;
+    this.moveDir = 1;
   }
 }

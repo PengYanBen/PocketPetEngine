@@ -24,6 +24,11 @@ export function usePetRuntime() {
     runtime.initialize();
     runtimeRef.current = runtime;
 
+    // Dev-only debug handle for e2e/manual verification (no effect in production builds).
+    if (process.env.NODE_ENV !== 'production' && typeof window !== 'undefined') {
+      (window as unknown as { __pocketPet?: { runtime: PetRuntime } }).__pocketPet = { runtime };
+    }
+
     const sensorProvider = new MockSensorProvider();
     sensorProvider.start();
     sensorProviderRef.current = sensorProvider;
