@@ -244,20 +244,22 @@ export class PhysicsWorld {
         obj.position.y = bounds.top + halfH;
         if (obj.velocity.y < 0) obj.velocity.y = -obj.velocity.y * obj.restitution;
       }
-      // left (+ slight angular kick for tumbling)
+      // left (+ slight angular kick for tumbling — only for non-pet objects like food)
       if (obj.position.x - halfW < bounds.left) {
         obj.position.x = bounds.left + halfW;
         if (obj.velocity.x < 0) {
           obj.velocity.x = -obj.velocity.x * obj.restitution;
-          if (obj.angularVelocity !== undefined) obj.angularVelocity += SIDE_WALL_ANGULAR_KICK;
+          if (Math.abs(obj.velocity.x) < MIN_BOUNCE_SPEED) obj.velocity.x = 0;
+          if (obj.angularVelocity !== undefined && obj.type !== 'pet') obj.angularVelocity += SIDE_WALL_ANGULAR_KICK;
         }
       }
-      // right (+ slight angular kick)
+      // right (+ slight angular kick — only for non-pet objects like food)
       if (obj.position.x + halfW > bounds.right) {
         obj.position.x = bounds.right - halfW;
         if (obj.velocity.x > 0) {
           obj.velocity.x = -obj.velocity.x * obj.restitution;
-          if (obj.angularVelocity !== undefined) obj.angularVelocity -= SIDE_WALL_ANGULAR_KICK;
+          if (Math.abs(obj.velocity.x) < MIN_BOUNCE_SPEED) obj.velocity.x = 0;
+          if (obj.angularVelocity !== undefined && obj.type !== 'pet') obj.angularVelocity -= SIDE_WALL_ANGULAR_KICK;
         }
       }
     }

@@ -1,10 +1,17 @@
-import { PetBehavior, CANVAS_LOGICAL_SIZE } from '@pocket-pet/shared';
+import { PetBehavior, CANVAS_LOGICAL_SIZE, PET_VIEWPORT_BOUNDS, PET_PHYSICS_DEFAULTS } from '@pocket-pet/shared';
 import type { PetStats, PetPersonality } from '@pocket-pet/shared';
 
 // Locomotion speeds in pixels/sec. RUN must be clearly faster than WALK.
 const WALK_SPEED = 40;
 const RUN_SPEED = 100;
-const WALL_MARGIN = 16;
+
+// Wall-turn thresholds derived from the actual physics collision bounds
+// (PET_VIEWPORT_BOUNDS + half hitW), so flipDirectionAtWall triggers at the
+// same position the physics engine stops the pet — not at a hard-coded margin
+// that doesn't match the real collision boundary.
+const PET_HALF_W = PET_PHYSICS_DEFAULTS.hitW / 2; // 14
+const WALL_TURN_LEFT = PET_VIEWPORT_BOUNDS.left + PET_HALF_W;   // 12 + 14 = 26
+const WALL_TURN_RIGHT = PET_VIEWPORT_BOUNDS.right - PET_HALF_W; // 228 - 14 = 214
 
 // Locomotion acceleration (px/s^2) and small start speeds so the pet EASES into
 // motion instead of snapping to full speed in one frame. Physics friction (in
@@ -316,9 +323,9 @@ export class BehaviorSystem {
   }
 
   private flipDirectionAtWall(ctx: BehaviorContext): void {
-    if (ctx.position.x <= WALL_MARGIN && this.moveDir < 0) {
+    if (ctx.position.x <= WALL_TURN_LEFT && this.moveDir < 0) {
       this.moveDir = 1;
-    } else if (ctx.position.x >= CANVAS_LOGICAL_SIZE.width - WALL_MARGIN && this.moveDir > 0) {
+    } else if (ctx.position.x >= WALL_TURN_RIGHT && this.moveDir > 0) {
       this.moveDir = -1;
     }
   }
