@@ -20,6 +20,7 @@ interface PresetDefinition {
   name: string;
   durationMs: number;
   frameCount: number;
+  type: 'hold' | 'transient';
   generate: (frameIndex: number, totalFrames: number) => Partial<SensorFrame>;
 }
 
@@ -29,6 +30,7 @@ const PRESETS: PresetDefinition[] = [
     name: '静止',
     durationMs: 1000,
     frameCount: 10,
+    type: 'hold',
     generate: () => ({
       accelerationX: 0, accelerationY: 0, accelerationZ: 1,
       gyroscopeX: 0, gyroscopeY: 0, gyroscopeZ: 0,
@@ -40,6 +42,7 @@ const PRESETS: PresetDefinition[] = [
     name: '轻微摇晃',
     durationMs: 800,
     frameCount: 12,
+    type: 'transient',
     generate: (i, total) => {
       const t = i / total;
       const wave = Math.sin(t * Math.PI * 4) * 1.5;
@@ -55,6 +58,7 @@ const PRESETS: PresetDefinition[] = [
     name: '中度摇晃',
     durationMs: 800,
     frameCount: 12,
+    type: 'transient',
     generate: (i, total) => {
       const t = i / total;
       const wave = Math.sin(t * Math.PI * 6) * 3;
@@ -70,6 +74,7 @@ const PRESETS: PresetDefinition[] = [
     name: '剧烈摇晃',
     durationMs: 600,
     frameCount: 15,
+    type: 'transient',
     generate: (i, total) => {
       const t = i / total;
       const wave = Math.sin(t * Math.PI * 8) * 5;
@@ -86,6 +91,7 @@ const PRESETS: PresetDefinition[] = [
     name: '左倾',
     durationMs: 1500,
     frameCount: 15,
+    type: 'hold',
     generate: (i, total) => {
       const t = i / total;
       const angle = -30 * Math.min(1, t * 2);
@@ -103,6 +109,7 @@ const PRESETS: PresetDefinition[] = [
     name: '右倾',
     durationMs: 1500,
     frameCount: 15,
+    type: 'hold',
     generate: (i, total) => {
       const t = i / total;
       const angle = 30 * Math.min(1, t * 2);
@@ -120,6 +127,7 @@ const PRESETS: PresetDefinition[] = [
     name: '前倾',
     durationMs: 1500,
     frameCount: 15,
+    type: 'hold',
     generate: (i, total) => {
       const t = i / total;
       const angle = 25 * Math.min(1, t * 2);
@@ -137,6 +145,7 @@ const PRESETS: PresetDefinition[] = [
     name: '后倾',
     durationMs: 1500,
     frameCount: 15,
+    type: 'hold',
     generate: (i, total) => {
       const t = i / total;
       const angle = -25 * Math.min(1, t * 2);
@@ -154,6 +163,7 @@ const PRESETS: PresetDefinition[] = [
     name: '轻拍',
     durationMs: 200,
     frameCount: 6,
+    type: 'transient',
     generate: (i, total) => {
       if (i === Math.floor(total / 2)) {
         return {
@@ -174,6 +184,7 @@ const PRESETS: PresetDefinition[] = [
     name: '重拍',
     durationMs: 200,
     frameCount: 6,
+    type: 'transient',
     generate: (i, total) => {
       if (i === Math.floor(total / 2)) {
         return {
@@ -199,6 +210,7 @@ const PRESETS: PresetDefinition[] = [
     name: '翻转',
     durationMs: 1000,
     frameCount: 20,
+    type: 'transient',
     generate: (i, total) => {
       const t = i / total;
       const rotation = t * 360;
@@ -216,6 +228,7 @@ const PRESETS: PresetDefinition[] = [
     name: '抬起',
     durationMs: 500,
     frameCount: 10,
+    type: 'transient',
     generate: (i, total) => {
       const t = i / total;
       if (t < 0.3) {
@@ -237,6 +250,7 @@ const PRESETS: PresetDefinition[] = [
     name: '放下',
     durationMs: 500,
     frameCount: 10,
+    type: 'transient',
     generate: (i, total) => {
       const t = i / total;
       if (t < 0.3) {
@@ -272,12 +286,11 @@ export class SensorFrameSequence {
 
     const frames: SensorFrame[] = [];
     const frameInterval = preset.durationMs / preset.frameCount;
-    const startTime = performance.now();
 
     for (let i = 0; i < preset.frameCount; i++) {
       const partial = preset.generate(i, preset.frameCount);
       frames.push({
-        timestamp: startTime + i * frameInterval,
+        timestamp: i * frameInterval, // relative timestamp from sequence start
         accelerationX: partial.accelerationX ?? 0,
         accelerationY: partial.accelerationY ?? 0,
         accelerationZ: partial.accelerationZ ?? 1,
@@ -290,6 +303,11 @@ export class SensorFrameSequence {
     }
 
     return frames;
+  }
+
+  getPresetType(presetId: PresetId): 'hold' | 'transient' | undefined {
+    const preset = this.presets.get(presetId);
+    return preset?.type;
   }
 
   getAvailablePresets(): { id: PresetId; name: string }[] {

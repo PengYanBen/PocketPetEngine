@@ -48,6 +48,8 @@ export enum PetBehavior {
   HAPPY = 'HAPPY',
   ANGRY = 'ANGRY',
   PETTED = 'PETTED',
+  SLIDE_LEFT = 'SLIDE_LEFT',
+  SLIDE_RIGHT = 'SLIDE_RIGHT',
 }
 
 // Food object states

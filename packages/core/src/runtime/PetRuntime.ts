@@ -294,6 +294,18 @@ export class PetRuntime {
 
     // Apply tilt to physics world
     this.physicsWorld.setGravityDirection(frame.roll, frame.pitch);
+
+    // Check for tilt recovery: if currently sliding but tilt has returned to near-level,
+    // transition back to IDLE so the pet stops sliding.
+    const currentBehavior = this.behaviorSystem.getCurrentBehavior();
+    if (currentBehavior === PetBehavior.SLIDE_LEFT || currentBehavior === PetBehavior.SLIDE_RIGHT) {
+      const tiltDeadZone = 5; // degrees — below this, consider level
+      if (Math.abs(frame.roll) < tiltDeadZone && Math.abs(frame.pitch) < tiltDeadZone) {
+        const context: BehaviorContext = this.buildBehaviorContext(0);
+        this.behaviorSystem.triggerBehavior(PetBehavior.IDLE, context);
+        this.syncVelocityToPhysics();
+      }
+    }
   }
 
   handleGesture(event: GestureEvent): void {
@@ -312,10 +324,20 @@ export class PetRuntime {
         this.behaviorSystem.triggerBehavior(PetBehavior.DIZZY, context);
         break;
       case 'TILT_LEFT':
+        // Left tilt → gravity points left → pet slides left
+        this.behaviorSystem.triggerBehavior(PetBehavior.SLIDE_LEFT, context);
+        break;
       case 'TILT_RIGHT':
+        // Right tilt → gravity points right → pet slides right
+        this.behaviorSystem.triggerBehavior(PetBehavior.SLIDE_RIGHT, context);
+        break;
       case 'TILT_FORWARD':
+        // Forward lean → in 2D, gravity gains +X → pet slides right
+        this.behaviorSystem.triggerBehavior(PetBehavior.SLIDE_RIGHT, context);
+        break;
       case 'TILT_BACKWARD':
-        // Tilt affects physics, pet may slide
+        // Backward lean → in 2D, gravity gains -X → pet slides left
+        this.behaviorSystem.triggerBehavior(PetBehavior.SLIDE_LEFT, context);
         break;
       case 'TAP_LIGHT':
         this.behaviorSystem.triggerBehavior(PetBehavior.PETTED, context);
@@ -476,6 +498,8 @@ export class PetRuntime {
       HAPPY: 'happy',
       ANGRY: 'idle',
       PETTED: 'happy',
+      SLIDE_LEFT: 'slide',
+      SLIDE_RIGHT: 'slide',
     };
 
     const animId = animationMap[behavior] || 'idle';

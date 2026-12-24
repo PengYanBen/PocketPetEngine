@@ -15,22 +15,26 @@ export class FSM {
       PetBehavior.IDLE, PetBehavior.LOOK_AROUND, PetBehavior.WALK, PetBehavior.RUN,
       PetBehavior.EAT, PetBehavior.SLEEP, PetBehavior.SCARED, PetBehavior.DIZZY,
       PetBehavior.HAPPY, PetBehavior.PETTED, PetBehavior.JUMP, PetBehavior.CHASE_FOOD,
+      PetBehavior.SLIDE_LEFT, PetBehavior.SLIDE_RIGHT,
     ]));
 
     // LOOK_AROUND can transition to IDLE, WALK, SCARED (+ jump)
     this.transitionRules.set(PetBehavior.LOOK_AROUND, new Set([
       PetBehavior.IDLE, PetBehavior.WALK, PetBehavior.SCARED, PetBehavior.JUMP, PetBehavior.CHASE_FOOD,
+      PetBehavior.SLIDE_LEFT, PetBehavior.SLIDE_RIGHT,
     ]));
 
     // WALK can transition to IDLE, RUN, SCARED, EAT, SLEEP (+ jump)
     this.transitionRules.set(PetBehavior.WALK, new Set([
       PetBehavior.IDLE, PetBehavior.RUN, PetBehavior.SCARED, PetBehavior.EAT,
       PetBehavior.SLEEP, PetBehavior.PETTED, PetBehavior.JUMP, PetBehavior.CHASE_FOOD,
+      PetBehavior.SLIDE_LEFT, PetBehavior.SLIDE_RIGHT,
     ]));
 
     // RUN can transition to IDLE, WALK, SCARED (+ jump)
     this.transitionRules.set(PetBehavior.RUN, new Set([
       PetBehavior.IDLE, PetBehavior.WALK, PetBehavior.SCARED, PetBehavior.JUMP, PetBehavior.CHASE_FOOD,
+      PetBehavior.SLIDE_LEFT, PetBehavior.SLIDE_RIGHT,
     ]));
 
     // EAT can transition to IDLE, HAPPY
@@ -68,12 +72,28 @@ export class FSM {
     this.transitionRules.set(PetBehavior.JUMP, new Set([
       PetBehavior.IDLE, PetBehavior.WALK, PetBehavior.RUN, PetBehavior.LOOK_AROUND,
       PetBehavior.SCARED, PetBehavior.EAT, PetBehavior.DIZZY, PetBehavior.HAPPY, PetBehavior.PETTED,
+      PetBehavior.SLIDE_LEFT, PetBehavior.SLIDE_RIGHT,
     ]));
 
     // CHASE_FOOD — pet pursuing a food target; leaves on contact / when target gone.
     this.transitionRules.set(PetBehavior.CHASE_FOOD, new Set([
       PetBehavior.IDLE, PetBehavior.WALK, PetBehavior.RUN, PetBehavior.LOOK_AROUND,
       PetBehavior.EAT, PetBehavior.SCARED, PetBehavior.DIZZY, PetBehavior.HAPPY, PetBehavior.PETTED, PetBehavior.JUMP,
+      PetBehavior.SLIDE_LEFT, PetBehavior.SLIDE_RIGHT,
+    ]));
+
+    // SLIDE_LEFT — pet sliding left due to tilt; returns to IDLE/WALK/RUN when tilt stops
+    this.transitionRules.set(PetBehavior.SLIDE_LEFT, new Set([
+      PetBehavior.IDLE, PetBehavior.WALK, PetBehavior.RUN, PetBehavior.LOOK_AROUND,
+      PetBehavior.SCARED, PetBehavior.JUMP, PetBehavior.CHASE_FOOD, PetBehavior.DIZZY,
+      PetBehavior.SLIDE_RIGHT,
+    ]));
+
+    // SLIDE_RIGHT — pet sliding right due to tilt; returns to IDLE/WALK/RUN when tilt stops
+    this.transitionRules.set(PetBehavior.SLIDE_RIGHT, new Set([
+      PetBehavior.IDLE, PetBehavior.WALK, PetBehavior.RUN, PetBehavior.LOOK_AROUND,
+      PetBehavior.SCARED, PetBehavior.JUMP, PetBehavior.CHASE_FOOD, PetBehavior.DIZZY,
+      PetBehavior.SLIDE_LEFT,
     ]));
   }
 

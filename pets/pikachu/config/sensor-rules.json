@@ -1,8 +1,13 @@
 {
-  "shakeThresholdLight": 1.5,
-  "shakeThresholdMedium": 2.5,
-  "shakeThresholdStrong": 3.5,
-  "tiltThresholdDegrees": 15,
+  "shakeThresholdLight": 2.0,
+  "shakeThresholdMedium": 4.0,
+  "shakeThresholdStrong": 6.0,
+  "tiltThresholdDegrees": 25,
   "tapThresholdAcceleration": 3.0,
-  "cooldownMs": 500
+  "cooldownMs": 500,
+  "filterStrength": 0.3,
+  "tapHardThreshold": 6.0,
+  "deadZone": 0.1,
+  "windowSize": 10,
+  "sensitivity": 1.0
 }

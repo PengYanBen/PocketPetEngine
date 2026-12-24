@@ -21,6 +21,7 @@ export default function HomePage() {
     sensorFrame,
     animationStatus,
     animationError,
+    gestureConfig,
     handleStateUpdate,
     handleFpsUpdate,
     togglePause,
@@ -30,6 +31,7 @@ export default function HomePage() {
     handleSensorFrameChange,
     handlePresetTrigger,
     handleResetSensor,
+    handleConfigChange,
   } = usePetRuntime();
 
   const [selectedPet, setSelectedPet] = useState('pikachu');
@@ -183,6 +185,8 @@ export default function HomePage() {
           onPresetTrigger={handlePresetTrigger}
           onResetSensor={handleResetSensor}
           currentFrame={sensorFrame}
+          gestureConfig={gestureConfig}
+          onConfigChange={handleConfigChange}
         />
       </div>
     </div>

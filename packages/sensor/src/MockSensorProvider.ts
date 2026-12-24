@@ -20,8 +20,12 @@ export class MockSensorProvider implements SensorInputProvider {
   private callbacks = new Set<(frame: SensorFrame) => void>();
   private running = false;
   private currentFrame: SensorFrame = { ...REST_FRAME };
+
+  // Sequence playback state
   private sequenceQueue: SensorFrame[] = [];
-  private sequenceIndex = 0;
+  private sequenceType: 'hold' | 'transient' = 'transient';
+  private sequenceStartTime = 0;
+  private sequenceTimers: ReturnType<typeof setTimeout>[] = [];
 
   start(): void {
     if (this.running) return;
@@ -38,6 +42,7 @@ export class MockSensorProvider implements SensorInputProvider {
       clearInterval(this.intervalId);
       this.intervalId = null;
     }
+    this.cancelSequence();
   }
 
   onFrame(callback: (frame: SensorFrame) => void): () => void {
@@ -48,6 +53,8 @@ export class MockSensorProvider implements SensorInputProvider {
   }
 
   setSensorFrame(frame: Partial<SensorFrame>): void {
+    // Cancel any active sequence — manual override takes priority
+    this.cancelSequence();
     this.currentFrame = {
       ...this.currentFrame,
       ...frame,
@@ -60,34 +67,83 @@ export class MockSensorProvider implements SensorInputProvider {
   }
 
   resetToRest(): void {
+    this.cancelSequence();
     this.currentFrame = { ...REST_FRAME, timestamp: performance.now() };
-    this.sequenceQueue = [];
-    this.sequenceIndex = 0;
   }
 
-  injectSequence(frames: SensorFrame[]): void {
+  injectSequence(frames: SensorFrame[], type: 'hold' | 'transient' = 'transient'): void {
+    // Cancel any active sequence before starting a new one
+    this.cancelSequence();
+
     this.sequenceQueue = [...frames];
-    this.sequenceIndex = 0;
+    this.sequenceType = type;
+    this.sequenceStartTime = performance.now();
+
+    // Schedule each frame by its relative timestamp
+    for (let i = 0; i < frames.length; i++) {
+      const frame = frames[i];
+      const delay = frame.timestamp; // relative ms from sequence start
+      const timer = setTimeout(() => {
+        this.emitSequenceFrame(frame);
+      }, delay);
+      this.sequenceTimers.push(timer);
+    }
+
+    // For transient sequences, schedule a restoration to REST_FRAME after the last frame
+    if (type === 'transient') {
+      const lastFrame = frames[frames.length - 1];
+      const restoreDelay = lastFrame.timestamp + SENSOR_FRAME_INTERVAL_MS;
+      const restoreTimer = setTimeout(() => {
+        // Restore to rest state — transient actions must not leave residual values
+        this.currentFrame = { ...REST_FRAME, timestamp: performance.now() };
+        this.sequenceQueue = [];
+      }, restoreDelay);
+      this.sequenceTimers.push(restoreTimer);
+    } else {
+      // For hold sequences, schedule setting currentFrame to the last frame's values
+      // so that after the sequence completes, the held posture persists
+      const lastFrame = frames[frames.length - 1];
+      const holdDelay = lastFrame.timestamp + SENSOR_FRAME_INTERVAL_MS;
+      const holdTimer = setTimeout(() => {
+        this.currentFrame = { ...lastFrame, timestamp: performance.now() };
+        this.sequenceQueue = [];
+      }, holdDelay);
+      this.sequenceTimers.push(holdTimer);
+    }
+  }
+
+  cancelSequence(): void {
+    for (const timer of this.sequenceTimers) {
+      clearTimeout(timer);
+    }
+    this.sequenceTimers = [];
+    this.sequenceQueue = [];
+  }
+
+  private emitSequenceFrame(frame: SensorFrame): void {
+    // Update currentFrame so that manual adjustments continue from sequence end
+    this.currentFrame = { ...frame, timestamp: performance.now() };
+
+    // Validate frame before emitting
+    const result = SensorFrameSchema.safeParse(this.currentFrame);
+    if (!result.success) {
+      console.error('MockSensorProvider: invalid frame', result.error);
+      return;
+    }
+
+    for (const cb of this.callbacks) {
+      cb(this.currentFrame);
+    }
   }
 
   private emitFrame(): void {
-    let frame: SensorFrame;
-
-    // If there's a queued sequence, emit from it
-    if (this.sequenceQueue.length > 0 && this.sequenceIndex < this.sequenceQueue.length) {
-      frame = { ...this.sequenceQueue[this.sequenceIndex], timestamp: performance.now() };
-      this.sequenceIndex++;
-      // Update currentFrame so manual adjustments continue from sequence end
-      this.currentFrame = { ...frame };
-    } else {
-      // Use current manual frame
-      frame = { ...this.currentFrame, timestamp: performance.now() };
-      // Clear sequence if exhausted
-      if (this.sequenceQueue.length > 0) {
-        this.sequenceQueue = [];
-        this.sequenceIndex = 0;
-      }
+    // If a sequence is actively playing, frames are emitted via emitSequenceFrame
+    if (this.sequenceQueue.length > 0) {
+      return;
     }
+
+    // Use current manual frame
+    const frame: SensorFrame = { ...this.currentFrame, timestamp: performance.now() };
 
     // Validate frame before emitting
     const result = SensorFrameSchema.safeParse(frame);

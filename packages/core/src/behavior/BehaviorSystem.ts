@@ -54,6 +54,8 @@ const BEHAVIOR_DEFINITIONS: BehaviorDefinition[] = [
   { id: PetBehavior.DIZZY, priority: 4, interruptible: false, duration: 2000, nextBehavior: PetBehavior.IDLE },
   { id: PetBehavior.HAPPY, priority: 5, interruptible: false, duration: 2000, nextBehavior: PetBehavior.IDLE },
   { id: PetBehavior.PETTED, priority: 3, interruptible: true, duration: 1000, nextBehavior: PetBehavior.HAPPY },
+  { id: PetBehavior.SLIDE_LEFT, priority: 3, interruptible: true, duration: null, nextBehavior: null },
+  { id: PetBehavior.SLIDE_RIGHT, priority: 3, interruptible: true, duration: null, nextBehavior: null },
 ];
 
 export class BehaviorSystem {
@@ -259,6 +261,29 @@ export class BehaviorSystem {
         return null;
       },
       exit: () => {},
+    });
+
+    // SLIDE_LEFT — pet sliding left due to leftward gravity tilt.
+    // IMPORTANT: do NOT set velocity.x here. The physics engine computes slide speed from
+    // gravity direction × friction. Behavior system must not overwrite physics-driven velocity.
+    this.handlers.set(PetBehavior.SLIDE_LEFT, {
+      enter: () => {}, // no velocity override — physics owns the slide
+      update: (_dt, _ctx) => {
+        // Exit condition: when tilt returns to near-level, go back to IDLE.
+        // The actual tilt detection is done in PetRuntime which triggers the transition,
+        // so here we just maintain the state. Return null to stay in SLIDE_LEFT.
+        return null;
+      },
+      exit: () => {}, // no velocity reset — let physics settle naturally
+    });
+
+    // SLIDE_RIGHT — pet sliding right due to rightward gravity tilt.
+    this.handlers.set(PetBehavior.SLIDE_RIGHT, {
+      enter: () => {}, // no velocity override — physics owns the slide
+      update: (_dt, _ctx) => {
+        return null;
+      },
+      exit: () => {}, // no velocity reset — let physics settle naturally
     });
   }
 

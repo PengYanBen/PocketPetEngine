@@ -4,12 +4,15 @@ import { useState, useRef, useCallback } from 'react';
 import type { SensorFrame } from '@pocket-pet/shared';
 import { SensorFrameSequence } from '@pocket-pet/sensor';
 import type { PresetId } from '@pocket-pet/sensor';
+import type { GestureRecognizerConfig } from '@pocket-pet/core';
 
 interface SensorLabPanelProps {
   onSensorFrameChange: (frame: Partial<SensorFrame>) => void;
-  onPresetTrigger: (frames: SensorFrame[]) => void;
+  onPresetTrigger: (frames: SensorFrame[], type: 'hold' | 'transient') => void;
   onResetSensor: () => void;
   currentFrame: SensorFrame | null;
+  gestureConfig: GestureRecognizerConfig | null;
+  onConfigChange: (partial: Partial<GestureRecognizerConfig>) => void;
 }
 
 const SENSOR_PARAMS = [
@@ -39,11 +42,32 @@ const PRESET_BUTTONS: { id: PresetId; name: string }[] = [
   { id: 'put_down', name: '放下' },
 ];
 
+// Advanced parameters that can be dynamically modified
+const ADVANCED_PARAMS: {
+  key: keyof GestureRecognizerConfig;
+  label: string;
+  min: number;
+  max: number;
+  step: number;
+}[] = [
+  { key: 'filterStrength', label: 'Filter Strength', min: 0, max: 1, step: 0.05 },
+  { key: 'shakeLightThreshold', label: 'Shake Light Threshold', min: 0.5, max: 5, step: 0.1 },
+  { key: 'shakeMediumThreshold', label: 'Shake Medium Threshold', min: 1, max: 8, step: 0.1 },
+  { key: 'shakeStrongThreshold', label: 'Shake Strong Threshold', min: 2, max: 12, step: 0.1 },
+  { key: 'tiltThreshold', label: 'Tilt Threshold', min: 5, max: 60, step: 1 },
+  { key: 'tapLightThreshold', label: 'Tap Light Threshold', min: 1, max: 8, step: 0.1 },
+  { key: 'tapHardThreshold', label: 'Tap Hard Threshold', min: 2, max: 15, step: 0.1 },
+  { key: 'cooldownTime', label: 'Cooldown (ms)', min: 100, max: 2000, step: 50 },
+  { key: 'deadZone', label: 'Dead Zone', min: 0, max: 1, step: 0.05 },
+];
+
 export function SensorLabPanel({
   onSensorFrameChange,
   onPresetTrigger,
   onResetSensor,
   currentFrame,
+  gestureConfig,
+  onConfigChange,
 }: SensorLabPanelProps) {
   const sequenceRef = useRef<SensorFrameSequence | null>(null);
   const [showAdvanced, setShowAdvanced] = useState(false);
@@ -63,9 +87,17 @@ export function SensorLabPanel({
     (presetId: PresetId) => {
       if (!sequenceRef.current) return;
       const frames = sequenceRef.current.generate(presetId);
-      onPresetTrigger(frames);
+      const type = sequenceRef.current.getPresetType(presetId) ?? 'transient';
+      onPresetTrigger(frames, type);
     },
     [onPresetTrigger]
+  );
+
+  const handleAdvancedParamChange = useCallback(
+    (key: keyof GestureRecognizerConfig, value: number) => {
+      onConfigChange({ [key]: value } as Partial<GestureRecognizerConfig>);
+    },
+    [onConfigChange]
   );
 
   return (
@@ -139,30 +171,50 @@ export function SensorLabPanel({
       </div>
       {showAdvanced && (
         <div className="advanced-params">
+          {/* Sampling Rate — read-only, not dynamically modifiable */}
           <div className="advanced-param-row">
             <span>Sampling Rate:</span>
-            <span>60 Hz</span>
+            <span>60 Hz (read-only)</span>
           </div>
+          {/* Window Size — read-only, not dynamically modifiable */}
           <div className="advanced-param-row">
-            <span>Filter Strength:</span>
-            <span>0.3</span>
+            <span>Window Size:</span>
+            <span>{gestureConfig?.windowSize ?? 10} frames (read-only)</span>
           </div>
+          {/* Sensitivity — read-only, not dynamically modifiable */}
           <div className="advanced-param-row">
-            <span>Shake Threshold:</span>
-            <span>2.0 g</span>
+            <span>Sensitivity:</span>
+            <span>{gestureConfig?.sensitivity ?? 1.0} (read-only)</span>
           </div>
-          <div className="advanced-param-row">
-            <span>Tilt Threshold:</span>
-            <span>25°</span>
-          </div>
-          <div className="advanced-param-row">
-            <span>Cooldown:</span>
-            <span>500 ms</span>
-          </div>
-          <div className="advanced-param-row">
-            <span>Dead Zone:</span>
-            <span>0.1 g</span>
-          </div>
+          {/* Editable parameters */}
+          {ADVANCED_PARAMS.map(param => {
+            const value = gestureConfig?.[param.key] ?? 0;
+            return (
+              <div key={param.key} className="advanced-param-row">
+                <span>{param.label}:</span>
+                <div className="advanced-param-controls">
+                  <input
+                    type="range"
+                    min={param.min}
+                    max={param.max}
+                    step={param.step}
+                    value={value}
+                    onChange={e => handleAdvancedParamChange(param.key, parseFloat(e.target.value))}
+                    className="sensor-slider"
+                  />
+                  <input
+                    type="number"
+                    min={param.min}
+                    max={param.max}
+                    step={param.step}
+                    value={value.toFixed(2)}
+                    onChange={e => handleAdvancedParamChange(param.key, parseFloat(e.target.value) || 0)}
+                    className="sensor-number-input"
+                  />
+                </div>
+              </div>
+            );
+          })}
         </div>
       )}
     </div>

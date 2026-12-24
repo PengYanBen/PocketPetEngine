@@ -6,6 +6,7 @@ import { MockSensorProvider } from '@pocket-pet/sensor';
 import type { PetState, SensorFrame, GestureEvent, AnimationLoadStatus } from '@pocket-pet/shared';
 import { UI_UPDATE_INTERVAL_MS, CANVAS_LOGICAL_SIZE } from '@pocket-pet/shared';
 import type { LogEntry } from '@pocket-pet/core';
+import type { GestureRecognizerConfig } from '@pocket-pet/core';
 
 export function usePetRuntime() {
   const runtimeRef = useRef<PetRuntime | null>(null);
@@ -19,7 +20,9 @@ export function usePetRuntime() {
   const [sensorFrame, setSensorFrame] = useState<SensorFrame | null>(null);
   const [animationStatus, setAnimationStatus] = useState<AnimationLoadStatus>('idle');
   const [animationError, setAnimationError] = useState<string | null>(null);
+  const [gestureConfig, setGestureConfig] = useState<GestureRecognizerConfig | null>(null);
   const fpsCounterRef = useRef({ frames: 0, lastUpdate: 0 });
+  const lastSensorUIUpdateRef = useRef(0);
 
   useEffect(() => {
     const runtime = new PetRuntime();
@@ -46,9 +49,15 @@ export function usePetRuntime() {
     sensorProvider.start();
     sensorProviderRef.current = sensorProvider;
 
-    // Subscribe to sensor frames
+    // Subscribe to sensor frames — update both Runtime and React UI state
     sensorProvider.onFrame((frame) => {
       runtime.handleSensorFrame(frame);
+      // Throttle UI updates to avoid excessive re-renders (every ~200ms)
+      const now = performance.now();
+      if (now - lastSensorUIUpdateRef.current >= UI_UPDATE_INTERVAL_MS) {
+        lastSensorUIUpdateRef.current = now;
+        setSensorFrame(frame);
+      }
     });
 
     // Subscribe to events
@@ -63,6 +72,9 @@ export function usePetRuntime() {
 
     // Set initial state
     setState(runtime.getState());
+
+    // Initialize gesture recognizer config from runtime
+    setGestureConfig(runtime.gestureRecognizerInstance.getConfig());
 
     // Initial sensor frame
     setSensorFrame(sensorProvider.getSensorFrame());
@@ -107,6 +119,16 @@ export function usePetRuntime() {
       setEvents([]);
       setGestures([]);
     }
+    // Reset sensor provider — cancel any active sequence and restore rest frame
+    if (sensorProviderRef.current) {
+      sensorProviderRef.current.cancelSequence();
+      sensorProviderRef.current.resetToRest();
+      setSensorFrame(sensorProviderRef.current.getSensorFrame());
+    }
+    // Refresh gesture config after reset
+    if (runtimeRef.current) {
+      setGestureConfig(runtimeRef.current.gestureRecognizerInstance.getConfig());
+    }
   }, []);
 
   const feed = useCallback(() => {
@@ -128,9 +150,9 @@ export function usePetRuntime() {
     }
   }, []);
 
-  const handlePresetTrigger = useCallback((frames: SensorFrame[]) => {
+  const handlePresetTrigger = useCallback((frames: SensorFrame[], type: 'hold' | 'transient') => {
     if (sensorProviderRef.current) {
-      sensorProviderRef.current.injectSequence(frames);
+      sensorProviderRef.current.injectSequence(frames, type);
     }
   }, []);
 
@@ -138,6 +160,13 @@ export function usePetRuntime() {
     if (sensorProviderRef.current) {
       sensorProviderRef.current.resetToRest();
       setSensorFrame(sensorProviderRef.current.getSensorFrame());
+    }
+  }, []);
+
+  const handleConfigChange = useCallback((partial: Partial<GestureRecognizerConfig>) => {
+    if (runtimeRef.current) {
+      runtimeRef.current.gestureRecognizerInstance.updateConfig(partial);
+      setGestureConfig(runtimeRef.current.gestureRecognizerInstance.getConfig());
     }
   }, []);
 
@@ -153,6 +182,7 @@ export function usePetRuntime() {
     sensorFrame,
     animationStatus,
     animationError,
+    gestureConfig,
     handleStateUpdate,
     handleFpsUpdate,
     togglePause,
@@ -162,5 +192,6 @@ export function usePetRuntime() {
     handleSensorFrameChange,
     handlePresetTrigger,
     handleResetSensor,
+    handleConfigChange,
   };
 }
