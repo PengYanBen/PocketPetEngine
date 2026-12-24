@@ -17,6 +17,7 @@ export class MockProvider implements ImageProvider {
       <rect width="${w}" height="${h}" fill="#ffd700" rx="8"/>
       <circle cx="${w/2}" cy="${h/2}" r="${w/4}" fill="#000"/>
       <text x="${w/2}" y="${h-4}" text-anchor="middle" font-size="6" fill="#666">MOCK</text>
+      <text x="2" y="8" font-size="4" fill="#999">MOCK</text>
     </svg>`;
     const dataUrl = `data:image/svg+xml;base64,${btoa(svg)}`;
 

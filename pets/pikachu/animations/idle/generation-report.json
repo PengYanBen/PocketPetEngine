@@ -1,0 +1,36 @@
+{
+  "apiEndpoint": "/animate-with-text-v3",
+  "jobId": "7c7d9d1e-e38a-47d7-b0b0-1a99a6bb62e6",
+  "action": "idle breathing animation — subtle chest movement, slight body sway, ears twitching occasionally, tai...",
+  "frameCount": 4,
+  "noBackground": true,
+  "seed": 42,
+  "generatedFrames": [
+    {
+      "index": 0,
+      "filename": "frame-0.png",
+      "sizeBytes": 3219
+    },
+    {
+      "index": 1,
+      "filename": "frame-1.png",
+      "sizeBytes": 2002
+    },
+    {
+      "index": 2,
+      "filename": "frame-2.png",
+      "sizeBytes": 2015
+    },
+    {
+      "index": 3,
+      "filename": "frame-3.png",
+      "sizeBytes": 2054
+    },
+    {
+      "index": 4,
+      "filename": "frame-4.png",
+      "sizeBytes": 2043
+    }
+  ],
+  "timestamp": "2026-12-24T06:54:53.256Z"
+}

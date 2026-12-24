@@ -83,6 +83,9 @@ export interface GestureEvent {
   durationMs: number;
 }
 
+// Animation source type
+export type AnimationSource = 'AI_GENERATED' | 'MOCK' | 'PLACEHOLDER';
+
 // Animation definition
 export interface AnimationDefinition {
   id: string;
@@ -94,6 +97,7 @@ export interface AnimationDefinition {
   nextAnimation: string | null;
   anchorX?: number;
   anchorY?: number;
+  source?: AnimationSource;
 }
 
 // Pet stats

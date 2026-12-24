@@ -7,3 +7,4 @@ export type {
   TaskStatus,
 } from './ImageProvider';
 export { MockProvider } from './MockProvider';
+export { PixelLabProvider } from './PixelLabProvider';
