@@ -79,6 +79,7 @@ export class PhysicsWorld {
     if (groundY !== undefined) this.config.groundY = groundY;
     this.objects.clear();
     this.collisionCallbacks.clear();
+    this.contactSurfaceCache.clear();
     this.gravityDirection.set(0, 1);
     this.accumulator = 0;
     this.currentStep = 0;
@@ -102,6 +103,7 @@ export class PhysicsWorld {
 
   removeObject(id: string): void {
     this.objects.delete(id);
+    this.contactSurfaceCache.delete(id);
   }
 
   getObject(id: string): PhysicsObject | undefined {
