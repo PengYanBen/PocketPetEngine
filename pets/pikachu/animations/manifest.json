@@ -3,11 +3,10 @@
     {
       "id": "idle",
       "frames": [
-        "pets/pikachu/animations/idle/frame-0.png",
-        "pets/pikachu/animations/idle/frame-1.png",
-        "pets/pikachu/animations/idle/frame-2.png",
-        "pets/pikachu/animations/idle/frame-3.png",
-        "pets/pikachu/animations/idle/frame-4.png"
+        "pets/pikachu/animations/idle/frame-0.svg",
+        "pets/pikachu/animations/idle/frame-1.svg",
+        "pets/pikachu/animations/idle/frame-2.svg",
+        "pets/pikachu/animations/idle/frame-3.svg"
       ],
       "fps": 6,
       "loop": true,
@@ -16,7 +15,7 @@
       "nextAnimation": null,
       "anchorX": 32,
       "anchorY": 32,
-      "source": "AI_GENERATED"
+      "source": "MOCK"
     },
     {
       "id": "walk",
@@ -156,6 +155,22 @@
         "pets/pikachu/animations/dizzy/frame-2.svg"
       ],
       "fps": 6,
+      "loop": true,
+      "priority": 5,
+      "interruptible": false,
+      "nextAnimation": null,
+      "anchorX": 32,
+      "anchorY": 32,
+      "source": "MOCK"
+    },
+    {
+      "id": "angry",
+      "frames": [
+        "pets/pikachu/animations/angry/frame-0.svg",
+        "pets/pikachu/animations/angry/frame-1.svg",
+        "pets/pikachu/animations/angry/frame-2.svg"
+      ],
+      "fps": 8,
       "loop": false,
       "priority": 5,
       "interruptible": false,

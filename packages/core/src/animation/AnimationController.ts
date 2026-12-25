@@ -129,6 +129,25 @@ export class AnimationController {
     return true;
   }
 
+  /**
+   * Force-play an animation, bypassing the priority/interruptibility check.
+   * Used when the behavior system has already decided which animation should
+   * play (e.g. DIZZY → ANGRY → IDLE transitions) and the AnimationController's
+   * own priority guard would otherwise block the switch.
+   */
+  forcePlay(animationId: string): boolean {
+    const anim = this.animations.get(animationId);
+    if (!anim) {
+      return false;
+    }
+    this.interruptedStack = [];
+    this.currentAnimationId = animationId;
+    this.currentFrameIndex = 0;
+    this.frameTimer = 0;
+    this.isPaused = false;
+    return true;
+  }
+
   pause(): void {
     this.isPaused = true;
   }

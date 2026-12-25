@@ -12,3 +12,4 @@ Thumbs.db
 test-results/
 playwright-report/
 apps/studio/public/pets/
+pixellab-openapi.json

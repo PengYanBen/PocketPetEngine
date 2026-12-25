@@ -30,7 +30,7 @@ describe('PhysicsWorld', () => {
     const config = w.getConfig();
     expect(config.width).toBe(240);
     expect(config.height).toBe(240);
-    expect(config.gravity).toBe(200);
+    expect(config.gravity).toBe(300);
   });
 
   it('accepts custom config', () => {
@@ -85,23 +85,26 @@ describe('PhysicsWorld', () => {
     expect(obj.velocity.y).toBe(0);
   });
 
-  it('object bounces off ground with restitution', () => {
+  it('object sticks to ground (no bounce) when gravity points down', () => {
     const obj = makeObject({
       position: { x: 120, y: 100 },
       velocity: { x: 0, y: 100 },
-      restitution: 0.5,
+      restitution: 0.3,
     });
     world.addObject(obj);
     // Run until it hits ground
-    let bounced = false;
+    let settled = false;
     for (let i = 0; i < 60; i++) {
       world.update(16.67);
-      if (obj.velocity.y < 0) {
-        bounced = true;
+      // Ground collision sticks when restitution < 0.5 (normal mode).
+      if (obj.position.y >= 200 && obj.velocity.y === 0) {
+        settled = true;
         break;
       }
     }
-    expect(bounced).toBe(true);
+    expect(settled).toBe(true);
+    // Velocity must be zero — no bounce.
+    expect(obj.velocity.y).toBe(0);
   });
 
   it('object collides with left wall', () => {
@@ -128,10 +131,24 @@ describe('PhysicsWorld', () => {
   });
 
   it('setGravityDirection changes gravity vector', () => {
-    world.setGravityDirection(90, 0); // tilt right 90 degrees
+    world.setGravityDirection(65, 0); // tilt right 65 degrees
     const g = world.getGravityDirection();
-    expect(g.x).toBeCloseTo(1, 1);
-    expect(g.y).toBeCloseTo(0, 1);
+    expect(g.x).toBeCloseTo(Math.sin(65 * Math.PI / 180), 1);
+    expect(g.y).toBeCloseTo(Math.cos(65 * Math.PI / 180), 1);
+  });
+
+  it('setGravityDirection clamps roll to ROLL_LIMIT_DEG (180°)', () => {
+    world.setGravityDirection(270, 0); // beyond 180° limit — should be clamped to 180°
+    const g = world.getGravityDirection();
+    expect(g.x).toBeCloseTo(0, 2);       // sin(180°) ≈ 0
+    expect(g.y).toBeCloseTo(-1, 2);      // cos(180°) = -1 (gravity points up)
+  });
+
+  it('setGravityDirection supports full 180° flip (gravity points up)', () => {
+    world.setGravityDirection(180, 0);
+    const g = world.getGravityDirection();
+    expect(g.x).toBeCloseTo(0, 2);
+    expect(g.y).toBeCloseTo(-1, 2);
   });
 
   it('setGravityDirection with 0 roll keeps gravity down', () => {

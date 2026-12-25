@@ -11,6 +11,7 @@ export class CanvasRenderer {
   private loadAnimTime = 0;
   private renderTime = 0;
   private debugBounds: { left: number; top: number; right: number; bottom: number } | null = null;
+  private petRenderSize = 64;
 
   initialize(canvas: HTMLCanvasElement, logicalSize?: Size): void {
     this.canvas = canvas;
@@ -27,6 +28,15 @@ export class CanvasRenderer {
     }
     this.ctx = ctx;
     ctx.imageSmoothingEnabled = false;
+  }
+
+  /** Set the pet's render size in logical pixels (default 64). */
+  setPetRenderSize(size: number): void {
+    this.petRenderSize = Math.max(16, Math.min(192, size));
+  }
+
+  getPetRenderSize(): number {
+    return this.petRenderSize;
   }
 
   /**
@@ -210,19 +220,18 @@ export class CanvasRenderer {
     const anchor = this.animationController.getAnchor();
 
     if (frameImg && frameImg.complete && frameImg.naturalWidth > 0) {
-      const ax = anchor?.x ?? 32;
-      const ay = anchor?.y ?? 32;
+      const ax = (anchor?.x ?? 32) * (this.petRenderSize / 64);
+      const ay = (anchor?.y ?? 32) * (this.petRenderSize / 64);
+      const sz = this.petRenderSize;
       const angle = state.angle ?? 0;
       if (angle !== 0) {
-        // Tumble around the pet center during a violent shake. The renderer NEVER mutates
-        // the physics position — position/angle are owned by the physics layer.
         ctx.save();
         ctx.translate(state.position.x, state.position.y);
         ctx.rotate(angle);
-        ctx.drawImage(frameImg, -ax, -ay, 64, 64);
+        ctx.drawImage(frameImg, -ax, -ay, sz, sz);
         ctx.restore();
       } else {
-        ctx.drawImage(frameImg, state.position.x - ax, state.position.y - ay, 64, 64);
+        ctx.drawImage(frameImg, state.position.x - ax, state.position.y - ay, sz, sz);
       }
     } else {
       // Frame image not yet decoded — show a subtle loading dot

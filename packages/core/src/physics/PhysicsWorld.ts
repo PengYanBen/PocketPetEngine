@@ -1,5 +1,5 @@
 import { Vector2 } from './Vector2';
-import { CANVAS_LOGICAL_SIZE, FIXED_TIMESTEP_MS, MAX_FRAME_DELTA_MS } from '@pocket-pet/shared';
+import { CANVAS_LOGICAL_SIZE, FIXED_TIMESTEP_MS, MAX_FRAME_DELTA_MS, ROLL_LIMIT_DEG } from '@pocket-pet/shared';
 import type { PhysicsObject, Vector2 as IVector2 } from '@pocket-pet/shared';
 
 export interface CollisionEvent {
@@ -33,7 +33,7 @@ const DEFAULT_CONFIG: PhysicsWorldConfig = {
   width: CANVAS_LOGICAL_SIZE.width,
   height: CANVAS_LOGICAL_SIZE.height,
   groundY: CANVAS_LOGICAL_SIZE.height - 20,
-  gravity: 200,
+  gravity: 300,
   defaultFriction: 0.8,
   defaultRestitution: 0.3,
 };
@@ -119,13 +119,12 @@ export class PhysicsWorld {
   }
 
   setGravityDirection(roll: number, pitch: number): void {
-    // Roll (device rotation) maps to the horizontal gravity component; pitch contributes a
-    // forward/backward horizontal lean. The result is a UNIT vector (for roll-only tilt
-    // gx = sin(rad), gy = cos(rad)); per-object gravityScale is applied on the vertical axis
-    // at step time, i.e. gx_eff = sin(rad)*g, gy_eff = cos(rad)*g*gravityScale.
-    // (The ±65° device limit is enforced by the Device Controller before frames reach here.)
-    const rollRad = (roll || 0) * Math.PI / 180;
-    const pitchRad = (pitch || 0) * Math.PI / 180;
+    // Clamp roll/pitch to the device tilt limit before computing gravity direction.
+    const clampedRoll = Math.max(-ROLL_LIMIT_DEG, Math.min(ROLL_LIMIT_DEG, roll || 0));
+    const clampedPitch = Math.max(-ROLL_LIMIT_DEG, Math.min(ROLL_LIMIT_DEG, pitch || 0));
+
+    const rollRad = clampedRoll * Math.PI / 180;
+    const pitchRad = clampedPitch * Math.PI / 180;
 
     const gx = Math.sin(rollRad) + Math.sin(pitchRad) * Math.cos(rollRad);
     const gy = Math.cos(rollRad) * Math.cos(pitchRad);
@@ -138,8 +137,32 @@ export class PhysicsWorld {
     }
   }
 
+  setGravity(value: number): void {
+    this.config.gravity = value;
+  }
+
   getGravityDirection(): IVector2 {
     return { x: this.gravityDirection.x, y: this.gravityDirection.y };
+  }
+
+  /** Check if an object is currently grounded (resting on the wall gravity points toward). */
+  isGrounded(objId: string): boolean {
+    const obj = this.objects.get(objId);
+    if (!obj) return false;
+    const bounds = this.getBounds();
+    const halfW = obj.hitW !== undefined ? obj.hitW / 2 : (obj.halfWidth ?? obj.collisionRadius);
+    const halfH = obj.hitH !== undefined ? obj.hitH / 2 : (obj.halfHeight ?? obj.collisionRadius);
+    const gd = this.gravityDirection;
+    const onBottom = obj.position.y + halfH >= bounds.bottom - 0.5;
+    const onTop = obj.position.y - halfH <= bounds.top + 0.5;
+    const onRight = obj.position.x + halfW >= bounds.right - 0.5;
+    const onLeft = obj.position.x - halfW <= bounds.left + 0.5;
+    return (
+      (onBottom && gd.y > 0) ||
+      (onTop && gd.y < 0) ||
+      (onRight && gd.x > 0) ||
+      (onLeft && gd.x < 0)
+    );
   }
 
   onCollision(callback: (event: CollisionEvent) => void): () => void {
@@ -199,12 +222,41 @@ export class PhysicsWorld {
       obj.velocity.x += obj.acceleration.x * dt;
       obj.velocity.y += obj.acceleration.y * dt;
 
-      // --- 2. Damping (horizontal only, per-object airDrag / floorFriction) ---
-      const grounded = obj.position.y + halfH >= bounds.bottom - 0.5;
+      // --- 2. Damping (per-object airDrag / floorFriction, direction-aware) ---
+      // Dynamic ground detection: the "floor" is whichever wall the gravity vector
+      // points toward. When the device is flipped 180°, the ceiling becomes the floor.
+      const gd = this.gravityDirection;
+      const onBottom = obj.position.y + halfH >= bounds.bottom - 0.5;
+      const onTop = obj.position.y - halfH <= bounds.top + 0.5;
+      const onRight = obj.position.x + halfW >= bounds.right - 0.5;
+      const onLeft = obj.position.x - halfW <= bounds.left + 0.5;
+      const grounded =
+        (onBottom && gd.y > 0) ||
+        (onTop && gd.y < 0) ||
+        (onRight && gd.x > 0) ||
+        (onLeft && gd.x < 0);
+
       const kx = grounded
         ? (obj.floorFriction !== undefined ? perFrameRetentionToRate(obj.floorFriction) : obj.friction * GROUND_FRICTION_RATE_SCALE)
         : (obj.airDrag !== undefined ? perFrameRetentionToRate(obj.airDrag) : AIR_DRAG_RATE);
-      obj.velocity.x *= Math.exp(-kx * dt);
+
+      // Normal-force scaling: on a tilted surface N ∝ cos(θ) where θ is the angle
+      // between gravity and the ground normal. Steeper tilt → less friction → faster slide.
+      let tiltFrictionFactor = 1;
+      if (grounded) {
+        if (onBottom || onTop) tiltFrictionFactor = Math.max(0.15, Math.abs(gd.y));
+        else tiltFrictionFactor = Math.max(0.15, Math.abs(gd.x));
+      }
+
+      // Friction acts on the velocity component PERPENDICULAR to gravity (i.e. "horizontal"
+      // relative to the current ground). This works for all gravity directions:
+      // gravity down → friction on velocity.x; gravity right → friction on velocity.y; etc.
+      const vParallel = obj.velocity.x * gd.x + obj.velocity.y * gd.y;
+      const vPerpX = obj.velocity.x - vParallel * gd.x;
+      const vPerpY = obj.velocity.y - vParallel * gd.y;
+      const frictionDecay = Math.exp(-kx * tiltFrictionFactor * dt);
+      obj.velocity.x = vParallel * gd.x + vPerpX * frictionDecay;
+      obj.velocity.y = vParallel * gd.y + vPerpY * frictionDecay;
 
       // --- 2b. Speed cap (prevents numeric explosion) ---
       const maxSpeed = obj.maxSpeed ?? this.config.maxSpeed ?? DEFAULT_MAX_SPEED;
@@ -227,11 +279,15 @@ export class PhysicsWorld {
       }
 
       // --- 4. Four-sided bounding-box collision with normal restitution ---
-      // bottom / floor: fast hits bounce, slow hits stick + apply floor friction via damping
+      // "Floor" collisions (the wall gravity points toward) stick when restitution is
+      // low (normal mode → pet/food settles on the ground). When restitution is high
+      // (shake mode ≥ 0.5), the object still bounces so it can ricochet off all walls.
+      const GROUND_BOUNCE_THRESHOLD = 0.5;
+      // bottom
       if (obj.position.y + halfH > bounds.bottom) {
         obj.position.y = bounds.bottom - halfH;
         if (obj.velocity.y > 0) {
-          if (obj.velocity.y < LANDING_STICK_SPEED) {
+          if (gd.y > 0 && obj.restitution < GROUND_BOUNCE_THRESHOLD) {
             obj.velocity.y = 0;
           } else {
             obj.velocity.y = -obj.velocity.y * obj.restitution;
@@ -242,24 +298,38 @@ export class PhysicsWorld {
       // top
       if (obj.position.y - halfH < bounds.top) {
         obj.position.y = bounds.top + halfH;
-        if (obj.velocity.y < 0) obj.velocity.y = -obj.velocity.y * obj.restitution;
+        if (obj.velocity.y < 0) {
+          if (gd.y < 0 && obj.restitution < GROUND_BOUNCE_THRESHOLD) {
+            obj.velocity.y = 0;
+          } else {
+            obj.velocity.y = -obj.velocity.y * obj.restitution;
+          }
+        }
       }
       // left (+ slight angular kick for tumbling — only for non-pet objects like food)
       if (obj.position.x - halfW < bounds.left) {
         obj.position.x = bounds.left + halfW;
         if (obj.velocity.x < 0) {
-          obj.velocity.x = -obj.velocity.x * obj.restitution;
-          if (Math.abs(obj.velocity.x) < MIN_BOUNCE_SPEED) obj.velocity.x = 0;
-          if (obj.angularVelocity !== undefined && obj.type !== 'pet') obj.angularVelocity += SIDE_WALL_ANGULAR_KICK;
+          if (gd.x < 0 && obj.restitution < GROUND_BOUNCE_THRESHOLD) {
+            obj.velocity.x = 0;
+          } else {
+            obj.velocity.x = -obj.velocity.x * obj.restitution;
+            if (Math.abs(obj.velocity.x) < MIN_BOUNCE_SPEED) obj.velocity.x = 0;
+            if (obj.angularVelocity !== undefined && obj.type !== 'pet') obj.angularVelocity += SIDE_WALL_ANGULAR_KICK;
+          }
         }
       }
       // right (+ slight angular kick — only for non-pet objects like food)
       if (obj.position.x + halfW > bounds.right) {
         obj.position.x = bounds.right - halfW;
         if (obj.velocity.x > 0) {
-          obj.velocity.x = -obj.velocity.x * obj.restitution;
-          if (Math.abs(obj.velocity.x) < MIN_BOUNCE_SPEED) obj.velocity.x = 0;
-          if (obj.angularVelocity !== undefined && obj.type !== 'pet') obj.angularVelocity -= SIDE_WALL_ANGULAR_KICK;
+          if (gd.x > 0 && obj.restitution < GROUND_BOUNCE_THRESHOLD) {
+            obj.velocity.x = 0;
+          } else {
+            obj.velocity.x = -obj.velocity.x * obj.restitution;
+            if (Math.abs(obj.velocity.x) < MIN_BOUNCE_SPEED) obj.velocity.x = 0;
+            if (obj.angularVelocity !== undefined && obj.type !== 'pet') obj.angularVelocity -= SIDE_WALL_ANGULAR_KICK;
+          }
         }
       }
     }

@@ -59,13 +59,24 @@ export const GESTURE_COOLDOWN_MS = 500;
 export const PET_VIEWPORT_BOUNDS = { left: 12, top: 26, right: 228, bottom: 220 } as const;
 
 // Device tilt (roll) is clamped to +/- this many degrees before it is fed to gravity.
-export const ROLL_LIMIT_DEG = 65;
+export const ROLL_LIMIT_DEG = 180;
 
 // Default "feel" for the pet physics body.
 export const PET_PHYSICS_DEFAULTS = {
   restitution: 0.78,
   airDrag: 0.992,
-  floorFriction: 0.88,
+  floorFriction: 0.95,
   hitW: 28,
   hitH: 28,
+  renderSize: 64,
 } as const;
+
+// --- ROLL (slope tumbling) physics constants ---
+// When |gx| exceeds ROLL_THRESHOLD, SLIDE transitions to ROLL (pet tumbles instead of sliding).
+export const ROLL_THRESHOLD = 0.7; // ~roll 45° — steep enough that sliding becomes tumbling
+// Angular velocity while rolling: base + (|gx| - threshold) * scale, capped at MAX.
+export const ROLL_ANGULAR_VELOCITY_BASE = 8;  // rad/s — minimum spin when rolling starts
+export const ROLL_ANGULAR_VELOCITY_MAX = 15;  // rad/s — hard cap to prevent runaway spin
+// Rolling friction (per-frame velocity retention) — higher than SLIDE's 0.95 means less
+// friction, so the pet rolls faster than it slides (rolling friction < sliding friction).
+export const ROLL_FRICTION = 0.96;

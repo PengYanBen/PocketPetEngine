@@ -11,6 +11,8 @@ function makeContext(overrides: Partial<BehaviorContext> = {}): BehaviorContext 
     position: { x: 120, y: 120 },
     velocity: { x: 0, y: 0 },
     deltaTime: 16.67,
+    gravityDirection: { x: 0, y: 1 }, // default: floor ground
+    isGrounded: true,
     ...overrides,
   };
 }

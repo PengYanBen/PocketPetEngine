@@ -16,12 +16,14 @@ export class FSM {
       PetBehavior.EAT, PetBehavior.SLEEP, PetBehavior.SCARED, PetBehavior.DIZZY,
       PetBehavior.HAPPY, PetBehavior.PETTED, PetBehavior.JUMP, PetBehavior.CHASE_FOOD,
       PetBehavior.SLIDE_LEFT, PetBehavior.SLIDE_RIGHT,
+      PetBehavior.ROLL_LEFT, PetBehavior.ROLL_RIGHT,
     ]));
 
     // LOOK_AROUND can transition to IDLE, WALK, SCARED (+ jump) + reactions
     this.transitionRules.set(PetBehavior.LOOK_AROUND, new Set([
       PetBehavior.IDLE, PetBehavior.WALK, PetBehavior.SCARED, PetBehavior.JUMP, PetBehavior.CHASE_FOOD,
       PetBehavior.SLIDE_LEFT, PetBehavior.SLIDE_RIGHT, PetBehavior.DIZZY, PetBehavior.HAPPY,
+      PetBehavior.ROLL_LEFT, PetBehavior.ROLL_RIGHT,
     ]));
 
     // WALK can transition to IDLE, RUN, SCARED, EAT, SLEEP (+ jump) + reactions
@@ -29,12 +31,14 @@ export class FSM {
       PetBehavior.IDLE, PetBehavior.RUN, PetBehavior.SCARED, PetBehavior.EAT,
       PetBehavior.SLEEP, PetBehavior.PETTED, PetBehavior.JUMP, PetBehavior.CHASE_FOOD,
       PetBehavior.SLIDE_LEFT, PetBehavior.SLIDE_RIGHT, PetBehavior.DIZZY, PetBehavior.HAPPY,
+      PetBehavior.ROLL_LEFT, PetBehavior.ROLL_RIGHT,
     ]));
 
     // RUN can transition to IDLE, WALK, SCARED (+ jump) + reactions
     this.transitionRules.set(PetBehavior.RUN, new Set([
       PetBehavior.IDLE, PetBehavior.WALK, PetBehavior.SCARED, PetBehavior.JUMP, PetBehavior.CHASE_FOOD,
       PetBehavior.SLIDE_LEFT, PetBehavior.SLIDE_RIGHT, PetBehavior.DIZZY, PetBehavior.HAPPY,
+      PetBehavior.ROLL_LEFT, PetBehavior.ROLL_RIGHT,
     ]));
 
     // EAT can transition to IDLE, HAPPY
@@ -52,13 +56,18 @@ export class FSM {
       PetBehavior.IDLE, PetBehavior.DIZZY,
     ]));
 
-    // DIZZY can transition to IDLE
+    // DIZZY can transition to IDLE or ANGRY (if mood is low after shake recovery)
     this.transitionRules.set(PetBehavior.DIZZY, new Set([
-      PetBehavior.IDLE,
+      PetBehavior.IDLE, PetBehavior.ANGRY,
     ]));
 
     // HAPPY can transition to IDLE
     this.transitionRules.set(PetBehavior.HAPPY, new Set([
+      PetBehavior.IDLE,
+    ]));
+
+    // ANGRY can transition to IDLE
+    this.transitionRules.set(PetBehavior.ANGRY, new Set([
       PetBehavior.IDLE,
     ]));
 
@@ -73,6 +82,7 @@ export class FSM {
       PetBehavior.IDLE, PetBehavior.WALK, PetBehavior.RUN, PetBehavior.LOOK_AROUND,
       PetBehavior.SCARED, PetBehavior.EAT, PetBehavior.DIZZY, PetBehavior.HAPPY, PetBehavior.PETTED,
       PetBehavior.SLIDE_LEFT, PetBehavior.SLIDE_RIGHT,
+      PetBehavior.ROLL_LEFT, PetBehavior.ROLL_RIGHT,
     ]));
 
     // CHASE_FOOD — pet pursuing a food target; leaves on contact / when target gone.
@@ -80,6 +90,7 @@ export class FSM {
       PetBehavior.IDLE, PetBehavior.WALK, PetBehavior.RUN, PetBehavior.LOOK_AROUND,
       PetBehavior.EAT, PetBehavior.SCARED, PetBehavior.DIZZY, PetBehavior.HAPPY, PetBehavior.PETTED, PetBehavior.JUMP,
       PetBehavior.SLIDE_LEFT, PetBehavior.SLIDE_RIGHT,
+      PetBehavior.ROLL_LEFT, PetBehavior.ROLL_RIGHT,
     ]));
 
     // SLIDE_LEFT — pet sliding left due to tilt; returns to IDLE/WALK/RUN when tilt stops
@@ -87,6 +98,7 @@ export class FSM {
       PetBehavior.IDLE, PetBehavior.WALK, PetBehavior.RUN, PetBehavior.LOOK_AROUND,
       PetBehavior.SCARED, PetBehavior.JUMP, PetBehavior.CHASE_FOOD, PetBehavior.DIZZY,
       PetBehavior.SLIDE_RIGHT,
+      PetBehavior.ROLL_LEFT, PetBehavior.ROLL_RIGHT,
     ]));
 
     // SLIDE_RIGHT — pet sliding right due to tilt; returns to IDLE/WALK/RUN when tilt stops
@@ -94,6 +106,21 @@ export class FSM {
       PetBehavior.IDLE, PetBehavior.WALK, PetBehavior.RUN, PetBehavior.LOOK_AROUND,
       PetBehavior.SCARED, PetBehavior.JUMP, PetBehavior.CHASE_FOOD, PetBehavior.DIZZY,
       PetBehavior.SLIDE_LEFT,
+      PetBehavior.ROLL_LEFT, PetBehavior.ROLL_RIGHT,
+    ]));
+
+    // ROLL_LEFT — pet tumbling left on a steep slope; exits to SLIDE/IDLE when tilt decreases
+    this.transitionRules.set(PetBehavior.ROLL_LEFT, new Set([
+      PetBehavior.IDLE, PetBehavior.WALK, PetBehavior.RUN, PetBehavior.LOOK_AROUND,
+      PetBehavior.SCARED, PetBehavior.JUMP, PetBehavior.CHASE_FOOD, PetBehavior.DIZZY,
+      PetBehavior.SLIDE_LEFT, PetBehavior.SLIDE_RIGHT, PetBehavior.ROLL_RIGHT,
+    ]));
+
+    // ROLL_RIGHT — pet tumbling right on a steep slope; exits to SLIDE/IDLE when tilt decreases
+    this.transitionRules.set(PetBehavior.ROLL_RIGHT, new Set([
+      PetBehavior.IDLE, PetBehavior.WALK, PetBehavior.RUN, PetBehavior.LOOK_AROUND,
+      PetBehavior.SCARED, PetBehavior.JUMP, PetBehavior.CHASE_FOOD, PetBehavior.DIZZY,
+      PetBehavior.SLIDE_LEFT, PetBehavior.SLIDE_RIGHT, PetBehavior.ROLL_LEFT,
     ]));
   }
 

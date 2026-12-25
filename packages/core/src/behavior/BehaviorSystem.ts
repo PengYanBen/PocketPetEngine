@@ -1,4 +1,4 @@
-import { PetBehavior, CANVAS_LOGICAL_SIZE, PET_VIEWPORT_BOUNDS, PET_PHYSICS_DEFAULTS } from '@pocket-pet/shared';
+import { PetBehavior, CANVAS_LOGICAL_SIZE, PET_VIEWPORT_BOUNDS, PET_PHYSICS_DEFAULTS, ROLL_FRICTION } from '@pocket-pet/shared';
 import type { PetStats, PetPersonality } from '@pocket-pet/shared';
 
 // Locomotion speeds in pixels/sec. RUN must be clearly faster than WALK.
@@ -10,8 +10,11 @@ const RUN_SPEED = 100;
 // same position the physics engine stops the pet — not at a hard-coded margin
 // that doesn't match the real collision boundary.
 const PET_HALF_W = PET_PHYSICS_DEFAULTS.hitW / 2; // 14
+const PET_HALF_H = PET_PHYSICS_DEFAULTS.hitH / 2; // 14
 const WALL_TURN_LEFT = PET_VIEWPORT_BOUNDS.left + PET_HALF_W;   // 12 + 14 = 26
 const WALL_TURN_RIGHT = PET_VIEWPORT_BOUNDS.right - PET_HALF_W; // 228 - 14 = 214
+const WALL_TURN_TOP = PET_VIEWPORT_BOUNDS.top + PET_HALF_H;     // 26 + 14 = 40
+const WALL_TURN_BOTTOM = PET_VIEWPORT_BOUNDS.bottom - PET_HALF_H; // 220 - 14 = 206
 
 // Locomotion acceleration (px/s^2) and small start speeds so the pet EASES into
 // motion instead of snapping to full speed in one frame. Physics friction (in
@@ -28,8 +31,8 @@ function approachVelocity(current: number, target: number, maxDelta: number): nu
   return target;
 }
 
-// Jump: upward impulse (negative Y is "up" in screen coordinates). Gravity pulls the pet back down.
-const JUMP_IMPULSE = -180;
+// Jump impulse magnitude (positive value; direction is determined by gravity-aware logic).
+const JUMP_IMPULSE = 180;
 // Ground geometry, kept in sync with PhysicsWorld (groundY = height - 20) and the pet collisionRadius.
 const GROUND_Y = CANVAS_LOGICAL_SIZE.height - 20;
 const PET_RADIUS = 14;
@@ -47,6 +50,50 @@ export interface BehaviorContext {
   deltaTime: number;
   /** Optional current food target position (used by CHASE_FOOD). */
   foodTarget?: { x: number; y: number } | null;
+  /** Current gravity direction unit vector, filled by buildBehaviorContext each frame. */
+  gravityDirection: { x: number; y: number };
+  /** Whether the pet is currently grounded (touching the wall that gravity points toward). */
+  isGrounded: boolean;
+}
+
+/** Resolved ground direction info — decomposes gravity vector into movement axes. */
+export interface GroundDirectionInfo {
+  /** Axis along the ground: "x" for floor/ceiling, "y" for left/right walls. */
+  alongGroundAxis: 'x' | 'y';
+  /** Axis away from ground (jump direction): "y" for floor/ceiling, "x" for left/right walls. */
+  awayAxis: 'x' | 'y';
+  /** Sign for away direction: -1 means negative axis, +1 means positive. */
+  awaySign: number;
+  /** Wall flip boundary minimum. */
+  wallMin: number;
+  /** Wall flip boundary maximum. */
+  wallMax: number;
+}
+
+/** Decompose gravity direction into ground-aware movement axes. */
+function resolveGroundDirection(gd: { x: number; y: number }): GroundDirectionInfo {
+  // Defensive fallback: zero or near-zero vector → treat as floor (default).
+  if (Math.abs(gd.x) < 1e-6 && Math.abs(gd.y) < 1e-6) {
+    return { alongGroundAxis: 'x', awayAxis: 'y', awaySign: -1, wallMin: WALL_TURN_LEFT, wallMax: WALL_TURN_RIGHT };
+  }
+  if (Math.abs(gd.y) >= Math.abs(gd.x)) {
+    // Floor or ceiling: move along X, jump along Y.
+    return {
+      alongGroundAxis: 'x',
+      awayAxis: 'y',
+      awaySign: -Math.sign(gd.y), // floor (gd.y>0) → -1 (up); ceiling (gd.y<0) → +1 (down)
+      wallMin: WALL_TURN_LEFT,
+      wallMax: WALL_TURN_RIGHT,
+    };
+  }
+  // Left or right wall: move along Y, jump along X.
+  return {
+    alongGroundAxis: 'y',
+    awayAxis: 'x',
+    awaySign: -Math.sign(gd.x), // right wall (gd.x>0) → -1 (left); left wall (gd.x<0) → +1 (right)
+    wallMin: WALL_TURN_TOP,
+    wallMax: WALL_TURN_BOTTOM,
+  };
 }
 
 export interface BehaviorDefinition {
@@ -75,9 +122,12 @@ const BEHAVIOR_DEFINITIONS: BehaviorDefinition[] = [
   { id: PetBehavior.SCARED, priority: 5, interruptible: false, duration: 1500, nextBehavior: PetBehavior.IDLE },
   { id: PetBehavior.DIZZY, priority: 4, interruptible: false, duration: 2000, nextBehavior: PetBehavior.IDLE },
   { id: PetBehavior.HAPPY, priority: 5, interruptible: false, duration: 2000, nextBehavior: PetBehavior.IDLE },
+  { id: PetBehavior.ANGRY, priority: 5, interruptible: false, duration: 1500, nextBehavior: PetBehavior.IDLE },
   { id: PetBehavior.PETTED, priority: 3, interruptible: true, duration: 1000, nextBehavior: PetBehavior.HAPPY },
   { id: PetBehavior.SLIDE_LEFT, priority: 3, interruptible: true, duration: null, nextBehavior: null },
   { id: PetBehavior.SLIDE_RIGHT, priority: 3, interruptible: true, duration: null, nextBehavior: null },
+  { id: PetBehavior.ROLL_LEFT, priority: 3, interruptible: true, duration: null, nextBehavior: null },
+  { id: PetBehavior.ROLL_RIGHT, priority: 3, interruptible: true, duration: null, nextBehavior: null },
 ];
 
 export class BehaviorSystem {
@@ -140,76 +190,92 @@ export class BehaviorSystem {
       exit: () => {},
     });
 
-    // WALK — sustained horizontal locomotion (left/right)
+    // WALK — sustained locomotion along the current ground direction
     this.handlers.set(PetBehavior.WALK, {
       enter: (ctx) => {
         this.moveDir = Math.random() < 0.5 ? -1 : 1;
-        // Start small; update() eases up to WALK_SPEED so motion has a real ramp-in.
-        ctx.velocity.x = this.moveDir * WALK_START_SPEED;
+        const info = resolveGroundDirection(ctx.gravityDirection);
+        ctx.velocity[info.alongGroundAxis] = this.moveDir * WALK_START_SPEED;
       },
       update: (dt, ctx) => {
         ctx.stats.satiety -= 0.8 * dt / 1000;
         ctx.stats.energy -= 0.5 * dt / 1000;
         ctx.stats.mood += 0.1 * dt / 1000;
-        this.flipDirectionAtWall(ctx);
-        // Ease toward the target speed with limited acceleration (no per-frame snap).
-        // Vertical velocity is left to physics/gravity so the pet stays grounded/falling.
-        ctx.velocity.x = approachVelocity(ctx.velocity.x, this.moveDir * WALK_SPEED, WALK_ACCEL * dt / 1000);
+        const info = resolveGroundDirection(ctx.gravityDirection);
+        this.flipDirectionAtWall(ctx, info);
+        ctx.velocity[info.alongGroundAxis] = approachVelocity(
+          ctx.velocity[info.alongGroundAxis],
+          this.moveDir * WALK_SPEED,
+          WALK_ACCEL * dt / 1000
+        );
         return null;
       },
-      // Keep momentum on exit; physics friction decelerates it (no instant stop).
       exit: () => {},
     });
 
-    // RUN — faster sustained horizontal locomotion
+    // RUN — faster sustained locomotion along the current ground direction
     this.handlers.set(PetBehavior.RUN, {
       enter: (ctx) => {
         this.moveDir = Math.random() < 0.5 ? -1 : 1;
-        ctx.velocity.x = this.moveDir * RUN_START_SPEED;
+        const info = resolveGroundDirection(ctx.gravityDirection);
+        ctx.velocity[info.alongGroundAxis] = this.moveDir * RUN_START_SPEED;
       },
       update: (dt, ctx) => {
         ctx.stats.satiety -= 1.5 * dt / 1000;
         ctx.stats.energy -= 1.2 * dt / 1000;
         ctx.stats.mood += 0.3 * dt / 1000;
-        this.flipDirectionAtWall(ctx);
-        ctx.velocity.x = approachVelocity(ctx.velocity.x, this.moveDir * RUN_SPEED, RUN_ACCEL * dt / 1000);
+        const info = resolveGroundDirection(ctx.gravityDirection);
+        this.flipDirectionAtWall(ctx, info);
+        ctx.velocity[info.alongGroundAxis] = approachVelocity(
+          ctx.velocity[info.alongGroundAxis],
+          this.moveDir * RUN_SPEED,
+          RUN_ACCEL * dt / 1000
+        );
         return null;
       },
-      // Keep momentum on exit; physics friction decelerates it (no instant stop).
       exit: () => {},
     });
 
-    // CHASE_FOOD — move toward the food target, slowing when close so we don't overshoot.
+    // CHASE_FOOD — move toward the food target along the ground direction.
     this.handlers.set(PetBehavior.CHASE_FOOD, {
       enter: () => {},
       update: (dt, ctx) => {
         const target = ctx.foodTarget;
         if (!target) return PetBehavior.IDLE;
-        const dx = target.x - ctx.position.x;
-        const dist = Math.abs(dx);
+        const info = resolveGroundDirection(ctx.gravityDirection);
+        const axis = info.alongGroundAxis;
+        const dAlong = target[axis] - ctx.position[axis];
+        const dist = Math.abs(dAlong);
         if (dist <= CHASE_STOP_RADIUS) {
-          ctx.velocity.x = 0; // within reach; the physics contact will trigger EAT
+          ctx.velocity[axis] = 0;
           return null;
         }
-        const dir = dx >= 0 ? 1 : -1;
+        const dir = dAlong >= 0 ? 1 : -1;
         const speed = dist < CHASE_SLOW_RADIUS
           ? Math.max(15, CHASE_SPEED * (dist / CHASE_SLOW_RADIUS))
           : CHASE_SPEED;
-        ctx.velocity.x = dir * speed; // vertical left to physics/gravity
+        ctx.velocity[axis] = dir * speed;
         ctx.stats.satiety -= 0.6 * dt / 1000;
         ctx.stats.energy -= 0.4 * dt / 1000;
         return null;
       },
-      exit: (ctx) => { ctx.velocity.x = 0; },
+      exit: (ctx) => {
+        const info = resolveGroundDirection(ctx.gravityDirection);
+        ctx.velocity[info.alongGroundAxis] = 0;
+      },
     });
 
-    // JUMP — real upward impulse; gravity brings the pet back down to the ground
+    // JUMP — impulse away from current ground; gravity brings the pet back down.
     this.handlers.set(PetBehavior.JUMP, {
-      enter: (ctx) => { ctx.velocity.y = JUMP_IMPULSE; },
+      enter: (ctx) => {
+        const info = resolveGroundDirection(ctx.gravityDirection);
+        ctx.velocity[info.awayAxis] = info.awaySign * JUMP_IMPULSE;
+      },
       update: (_dt, ctx) => {
-        // Landed once resting on the ground and no longer moving upward
-        const onGround = ctx.position.y >= GROUND_Y - PET_RADIUS - 1;
-        if (onGround && ctx.velocity.y >= 0) {
+        // Landed once grounded and no longer moving away from the ground.
+        const info = resolveGroundDirection(ctx.gravityDirection);
+        const movingAway = ctx.velocity[info.awayAxis] * info.awaySign > 0;
+        if (ctx.isGrounded && !movingAway) {
           return PetBehavior.IDLE;
         }
         return null;
@@ -243,35 +309,48 @@ export class BehaviorSystem {
       exit: () => {},
     });
 
-    // SCARED — jump back with a visible physical reaction
+    // SCARED — jump away from current ground with a visible physical reaction
     this.handlers.set(PetBehavior.SCARED, {
       enter: (ctx) => {
-        // Jump back: random horizontal direction + upward impulse
-        ctx.velocity.x = (Math.random() - 0.5) * 80;
-        ctx.velocity.y = -100;
+        const info = resolveGroundDirection(ctx.gravityDirection);
+        // Random along-ground direction + impulse away from ground
+        ctx.velocity[info.alongGroundAxis] = (Math.random() - 0.5) * 80;
+        ctx.velocity[info.awayAxis] = info.awaySign * 100;
       },
       update: (dt, ctx) => {
         ctx.stats.mood -= 1 * dt / 1000;
         return null;
       },
-      // Keep momentum on exit; physics friction decelerates it (no instant stop).
       exit: () => {},
     });
 
-    // DIZZY — shaken hard, applies physical force then wobbles
+    // DIZZY — shaken hard, then wobbles during recovery along the ground direction
     this.handlers.set(PetBehavior.DIZZY, {
       enter: (ctx) => {
-        // Strong shake knocks the pet around: random horizontal velocity + upward hop
-        ctx.velocity.x = (Math.random() - 0.5) * 120;
-        ctx.velocity.y = -120;
+        const info = resolveGroundDirection(ctx.gravityDirection);
+        ctx.velocity[info.alongGroundAxis] = 0;
       },
       update: (dt, ctx) => {
-        ctx.stats.mood -= 0.5 * dt / 1000;
-        // Apply residual wobble while dizzy — visible random horizontal shifts
-        ctx.velocity.x += (Math.random() - 0.5) * 800 * dt / 1000;
+        ctx.stats.mood -= 2 * dt / 1000;
+        const info = resolveGroundDirection(ctx.gravityDirection);
+        // Apply residual wobble along the ground direction
+        ctx.velocity[info.alongGroundAxis] += (Math.random() - 0.5) * 800 * dt / 1000;
+        const angerThreshold = 30 + ctx.personality.sensitivity * 15;
+        if (ctx.stats.mood < angerThreshold) {
+          return PetBehavior.ANGRY;
+        }
         return null;
       },
-      // Keep momentum on exit; physics friction decelerates it (no instant stop).
+      exit: () => {},
+    });
+
+    // ANGRY — pet is upset after being shaken hard; mood slowly recovers
+    this.handlers.set(PetBehavior.ANGRY, {
+      enter: (ctx) => { ctx.velocity.x = 0; },
+      update: (dt, ctx) => {
+        ctx.stats.mood += 0.3 * dt / 1000;
+        return null;
+      },
       exit: () => {},
     });
 
@@ -320,12 +399,34 @@ export class BehaviorSystem {
       },
       exit: () => {}, // no velocity reset — let physics settle naturally
     });
+
+    // ROLL_LEFT — pet tumbling left on a steep slope.
+    // Like SLIDE, velocity is owned by physics (gravity + low friction drives the roll).
+    // floorFriction toggle is handled by PetRuntime (which has PhysicsWorld access).
+    this.handlers.set(PetBehavior.ROLL_LEFT, {
+      enter: () => {},
+      update: (_dt, _ctx) => {
+        // Continuous state — exit driven by PetRuntime.handleSensorFrame().
+        return null;
+      },
+      exit: () => {},
+    });
+
+    // ROLL_RIGHT — pet tumbling right on a steep slope.
+    this.handlers.set(PetBehavior.ROLL_RIGHT, {
+      enter: () => {},
+      update: (_dt, _ctx) => {
+        return null;
+      },
+      exit: () => {},
+    });
   }
 
-  private flipDirectionAtWall(ctx: BehaviorContext): void {
-    if (ctx.position.x <= WALL_TURN_LEFT && this.moveDir < 0) {
+  private flipDirectionAtWall(ctx: BehaviorContext, info: GroundDirectionInfo): void {
+    const pos = ctx.position[info.alongGroundAxis];
+    if (pos <= info.wallMin && this.moveDir < 0) {
       this.moveDir = 1;
-    } else if (ctx.position.x >= WALL_TURN_RIGHT && this.moveDir > 0) {
+    } else if (pos >= info.wallMax && this.moveDir > 0) {
       this.moveDir = -1;
     }
   }
@@ -390,6 +491,15 @@ export class BehaviorSystem {
 
     this.transitionTo(behavior, context);
     return true;
+  }
+
+  /**
+   * Force-trigger a behavior, bypassing priority/interruptibility checks.
+   * Used when the physics layer (e.g. shake recovery) needs to take control
+   * of the behavior state regardless of the current behavior's interruptibility.
+   */
+  forceTriggerBehavior(behavior: PetBehavior, context: BehaviorContext): void {
+    this.transitionTo(behavior, context);
   }
 
   private transitionTo(behavior: PetBehavior, context: BehaviorContext): void {

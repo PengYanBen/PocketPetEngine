@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- Body -->
+  <ellipse cx="32" cy="40" rx="14" ry="12" fill="#F9D649"/>
+  <!-- Head -->
+  <circle cx="32" cy="26" r="12" fill="#F9D649"/>
+  <!-- Left ear (still back but less extreme) -->
+  <g transform="translate(24, 22) rotate(-25)">
+    <polygon points="0,0 -4,-12 4,-2" fill="#F9D649"/>
+    <polygon points="-2,-8 -4,-12 1,-6" fill="#2A2A2A"/>
+  </g>
+  <!-- Right ear (still back but less extreme) -->
+  <g transform="translate(40, 22) rotate(25)">
+    <polygon points="0,0 4,-12 -4,-2" fill="#F9D649"/>
+    <polygon points="2,-8 4,-12 -1,-6" fill="#2A2A2A"/>
+  </g>
+  <!-- Angry eyebrows (slightly relaxed) -->
+  <path d="M 24 21 L 30 24" stroke="#2A2A2A" stroke-width="2" fill="none"/>
+  <path d="M 40 21 L 34 24" stroke="#2A2A2A" stroke-width="2" fill="none"/>
+  <!-- Eyes (still glaring) -->
+  <circle cx="28" cy="26" r="2.5" fill="#2A2A2A"/>
+  <circle cx="36" cy="26" r="2.5" fill="#2A2A2A"/>
+  <!-- Cheeks (still red but fading) -->
+  <circle cx="22" cy="30" r="3.5" fill="#FF3333"/>
+  <circle cx="42" cy="30" r="3.5" fill="#FF3333"/>
+  <!-- Mouth (grimace) -->
+  <path d="M 29 31 Q 32 34 35 31" stroke="#2A2A2A" stroke-width="1.5" fill="none"/>
+  <!-- Arms (lowering) -->
+  <ellipse cx="18" cy="36" rx="3" ry="5" fill="#F9D649" transform="rotate(50 18 36)"/>
+  <ellipse cx="46" cy="36" rx="3" ry="5" fill="#F9D649" transform="rotate(-50 46 36)"/>
+  <!-- Legs -->
+  <ellipse cx="26" cy="54" rx="4" ry="3" fill="#F9D649"/>
+  <ellipse cx="38" cy="54" rx="4" ry="3" fill="#F9D649"/>
+  <!-- Tail -->
+  <g transform="translate(46, 46) rotate(-25)">
+    <polygon points="0,0 8,-6 4,2 12,-4 6,6" fill="#F9D649"/>
+    <rect x="-2" y="-1" width="4" height="3" fill="#9B6914"/>
+  </g>
+  <!-- Anger symbol (fading) -->
+  <path d="M 20 14 L 22 11 L 24 14" stroke="#FF4444" stroke-width="1" fill="none"/>
+  <path d="M 40 14 L 42 11 L 44 14" stroke="#FF4444" stroke-width="1" fill="none"/>
+</svg>
