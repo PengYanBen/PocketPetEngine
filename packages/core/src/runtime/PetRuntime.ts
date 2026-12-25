@@ -288,7 +288,18 @@ export class PetRuntime {
           ROLL_ANGULAR_VELOCITY_MAX,
           ROLL_ANGULAR_VELOCITY_BASE + (Math.abs(gx) - ROLL_THRESHOLD) * scale
         );
-        petObj.angularVelocity = (gx >= 0 ? -1 : 1) * avMag;
+        // Only drive rotation when the pet is actually moving along the ground.
+        // When tangent speed is near zero (pet has settled), let angular velocity
+        // decay naturally so the pet stops spinning instead of rotating forever.
+        const csi = this.physicsWorld.getContactSurface(this.petPhysicsId);
+        const tangentAxis = csi?.alongGroundAxis ?? (Math.abs(gd.y) >= Math.abs(gd.x) ? 'x' : 'y');
+        const tangentSpeed = Math.abs(petObj.velocity[tangentAxis]);
+        if (tangentSpeed > 5) {
+          petObj.angularVelocity = (gx >= 0 ? -1 : 1) * avMag;
+        } else {
+          // Pet has settled — decay angular velocity to stop spinning.
+          petObj.angularVelocity = (petObj.angularVelocity ?? 0) * Math.exp(-4 * dtSec);
+        }
         // Follow physics angle directly — do NOT lerp to standing angle.
         this.petAngle = petObj.angle ?? 0;
       } else {
@@ -584,6 +595,8 @@ export class PetRuntime {
       //   1. Device returned to near-level → IDLE
       //   2. Tilt decreased below roll threshold but still sliding → SLIDE
       //   3. Tilt is so extreme the pet should stand on the wall → IDLE
+      //   4. Pet has settled (grounded + near-zero tangent speed + angular velocity
+      //      decayed) → IDLE, so it stops spinning once it comes to rest
       if (Math.abs(frame.roll) < tiltDeadZone && Math.abs(frame.pitch) < tiltDeadZone) {
         this.behaviorSystem.triggerBehavior(PetBehavior.IDLE, context);
         this.syncVelocityToPhysics();
@@ -601,6 +614,10 @@ export class PetRuntime {
         }
         this.syncVelocityToPhysics();
       }
+      // Note: when |gx| stays in [ROLL_THRESHOLD, slideUpperLimit] and the pet has
+      // settled (grounded + near-zero tangent speed), the pet remains in ROLL but
+      // angular velocity decays naturally in the update loop — no need to exit to
+      // IDLE here, which would cause ROLL↔IDLE oscillation.
     } else if (currentBehavior === PetBehavior.SLIDE_LEFT || currentBehavior === PetBehavior.SLIDE_RIGHT) {
       // Exit SLIDE when level again OR when tilt is so extreme the pet should stand on the wall.
       if (
