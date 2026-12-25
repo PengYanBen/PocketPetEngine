@@ -1,5 +1,5 @@
 import { PetBehavior, CANVAS_LOGICAL_SIZE, PET_VIEWPORT_BOUNDS, PET_PHYSICS_DEFAULTS, ROLL_FRICTION } from '@pocket-pet/shared';
-import type { PetStats, PetPersonality } from '@pocket-pet/shared';
+import type { PetStats, PetPersonality, ContactSurfaceInfo } from '@pocket-pet/shared';
 
 // Locomotion speeds in pixels/sec. RUN must be clearly faster than WALK.
 const WALK_SPEED = 40;
@@ -54,6 +54,8 @@ export interface BehaviorContext {
   gravityDirection: { x: number; y: number };
   /** Whether the pet is currently grounded (touching the wall that gravity points toward). */
   isGrounded: boolean;
+  /** Unified contact surface info from PhysicsWorld (preferred over gravityDirection for axis resolution). */
+  contactSurface?: ContactSurfaceInfo;
 }
 
 /** Resolved ground direction info — decomposes gravity vector into movement axes. */
@@ -70,30 +72,66 @@ export interface GroundDirectionInfo {
   wallMax: number;
 }
 
-/** Decompose gravity direction into ground-aware movement axes. */
-function resolveGroundDirection(gd: { x: number; y: number }): GroundDirectionInfo {
-  // Defensive fallback: zero or near-zero vector → treat as floor (default).
+/**
+ * Decompose gravity direction or contact surface info into ground-aware movement axes.
+ * Accepts either a ContactSurfaceInfo (preferred, from PhysicsWorld) or a bare gravity
+ * direction vector (fallback). When ContactSurfaceInfo is provided, the axes are taken
+ * directly from it, ensuring consistency with PhysicsWorld's grounded detection.
+ */
+function resolveGroundDirection(source: ContactSurfaceInfo | { x: number; y: number }): GroundDirectionInfo {
+  // ContactSurfaceInfo path: use its pre-computed axes directly.
+  if ('alongGroundAxis' in source) {
+    const csi = source as ContactSurfaceInfo;
+    if (csi.alongGroundAxis === 'x') {
+      return {
+        alongGroundAxis: 'x',
+        awayAxis: csi.awayAxis,
+        awaySign: csi.awaySign,
+        wallMin: WALL_TURN_LEFT,
+        wallMax: WALL_TURN_RIGHT,
+      };
+    }
+    return {
+      alongGroundAxis: 'y',
+      awayAxis: csi.awayAxis,
+      awaySign: csi.awaySign,
+      wallMin: WALL_TURN_TOP,
+      wallMax: WALL_TURN_BOTTOM,
+    };
+  }
+  // Fallback path: derive from gravity direction vector.
+  const gd = source as { x: number; y: number };
   if (Math.abs(gd.x) < 1e-6 && Math.abs(gd.y) < 1e-6) {
     return { alongGroundAxis: 'x', awayAxis: 'y', awaySign: -1, wallMin: WALL_TURN_LEFT, wallMax: WALL_TURN_RIGHT };
   }
   if (Math.abs(gd.y) >= Math.abs(gd.x)) {
-    // Floor or ceiling: move along X, jump along Y.
     return {
       alongGroundAxis: 'x',
       awayAxis: 'y',
-      awaySign: -Math.sign(gd.y), // floor (gd.y>0) → -1 (up); ceiling (gd.y<0) → +1 (down)
+      awaySign: -Math.sign(gd.y),
       wallMin: WALL_TURN_LEFT,
       wallMax: WALL_TURN_RIGHT,
     };
   }
-  // Left or right wall: move along Y, jump along X.
   return {
     alongGroundAxis: 'y',
     awayAxis: 'x',
-    awaySign: -Math.sign(gd.x), // right wall (gd.x>0) → -1 (left); left wall (gd.x<0) → +1 (right)
+    awaySign: -Math.sign(gd.x),
     wallMin: WALL_TURN_TOP,
     wallMax: WALL_TURN_BOTTOM,
   };
+}
+
+/**
+ * Gradually decelerate velocity along the ground tangent axis toward zero,
+ * preserving velocity along the normal (gravity) axis. Used by static behaviors
+ * (LOOK_AROUND, EAT, SLEEP, ANGRY, HAPPY, PETTED) so they don't hard-code X-axis
+ * stops that would break on walls/ceiling.
+ */
+function decelerateTangent(dt: number, ctx: BehaviorContext): void {
+  const info = resolveGroundDirection(ctx.contactSurface ?? ctx.gravityDirection);
+  const axis = info.alongGroundAxis;
+  ctx.velocity[axis] = approachVelocity(ctx.velocity[axis], 0, 200 * dt / 1000);
 }
 
 export interface BehaviorDefinition {
@@ -181,8 +219,9 @@ export class BehaviorSystem {
 
     // LOOK_AROUND
     this.handlers.set(PetBehavior.LOOK_AROUND, {
-      enter: (ctx) => { ctx.velocity.x = 0; },
+      enter: () => {},
       update: (dt, ctx) => {
+        decelerateTangent(dt, ctx);
         ctx.stats.satiety -= 0.3 * dt / 1000;
         ctx.stats.energy -= 0.2 * dt / 1000;
         return null;
@@ -236,33 +275,36 @@ export class BehaviorSystem {
       exit: () => {},
     });
 
-    // CHASE_FOOD — move toward the food target along the ground direction.
+    // CHASE_FOOD — move toward the food target along the ground direction with
+    // gradual acceleration/deceleration (approachVelocity) instead of snapping.
     this.handlers.set(PetBehavior.CHASE_FOOD, {
       enter: () => {},
       update: (dt, ctx) => {
         const target = ctx.foodTarget;
         if (!target) return PetBehavior.IDLE;
-        const info = resolveGroundDirection(ctx.gravityDirection);
+        const info = resolveGroundDirection(ctx.contactSurface ?? ctx.gravityDirection);
         const axis = info.alongGroundAxis;
         const dAlong = target[axis] - ctx.position[axis];
         const dist = Math.abs(dAlong);
-        if (dist <= CHASE_STOP_RADIUS) {
-          ctx.velocity[axis] = 0;
-          return null;
-        }
         const dir = dAlong >= 0 ? 1 : -1;
-        const speed = dist < CHASE_SLOW_RADIUS
-          ? Math.max(15, CHASE_SPEED * (dist / CHASE_SLOW_RADIUS))
-          : CHASE_SPEED;
-        ctx.velocity[axis] = dir * speed;
+        let targetSpeed: number;
+        if (dist <= CHASE_STOP_RADIUS) {
+          targetSpeed = 0;
+        } else if (dist < CHASE_SLOW_RADIUS) {
+          targetSpeed = Math.max(15, CHASE_SPEED * (dist / CHASE_SLOW_RADIUS));
+        } else {
+          targetSpeed = CHASE_SPEED;
+        }
+        ctx.velocity[axis] = approachVelocity(
+          ctx.velocity[axis],
+          dir * targetSpeed,
+          300 * dt / 1000
+        );
         ctx.stats.satiety -= 0.6 * dt / 1000;
         ctx.stats.energy -= 0.4 * dt / 1000;
         return null;
       },
-      exit: (ctx) => {
-        const info = resolveGroundDirection(ctx.gravityDirection);
-        ctx.velocity[info.alongGroundAxis] = 0;
-      },
+      exit: () => {}, // no velocity reset — let physics friction settle naturally
     });
 
     // JUMP — impulse away from current ground; gravity brings the pet back down.
@@ -285,8 +327,9 @@ export class BehaviorSystem {
 
     // EAT
     this.handlers.set(PetBehavior.EAT, {
-      enter: (ctx) => { ctx.velocity.x = 0; },
+      enter: () => {},
       update: (dt, ctx) => {
+        decelerateTangent(dt, ctx);
         ctx.stats.satiety += 10 * dt / 1000;
         ctx.stats.mood += 0.5 * dt / 1000;
         return null;
@@ -296,11 +339,11 @@ export class BehaviorSystem {
 
     // SLEEP
     this.handlers.set(PetBehavior.SLEEP, {
-      enter: (ctx) => { ctx.velocity.x = 0; },
+      enter: () => {},
       update: (dt, ctx) => {
+        decelerateTangent(dt, ctx);
         ctx.stats.energy += 5 * dt / 1000;
         ctx.stats.satiety -= 0.1 * dt / 1000;
-        // Wake up when energy is restored
         if (ctx.stats.energy > 80) {
           return PetBehavior.IDLE;
         }
@@ -346,8 +389,9 @@ export class BehaviorSystem {
 
     // ANGRY — pet is upset after being shaken hard; mood slowly recovers
     this.handlers.set(PetBehavior.ANGRY, {
-      enter: (ctx) => { ctx.velocity.x = 0; },
+      enter: () => {},
       update: (dt, ctx) => {
+        decelerateTangent(dt, ctx);
         ctx.stats.mood += 0.3 * dt / 1000;
         return null;
       },
@@ -356,8 +400,9 @@ export class BehaviorSystem {
 
     // HAPPY
     this.handlers.set(PetBehavior.HAPPY, {
-      enter: (ctx) => { ctx.velocity.x = 0; },
+      enter: () => {},
       update: (dt, ctx) => {
+        decelerateTangent(dt, ctx);
         ctx.stats.mood += 2 * dt / 1000;
         ctx.stats.affection += 1 * dt / 1000;
         return null;
@@ -367,8 +412,9 @@ export class BehaviorSystem {
 
     // PETTED
     this.handlers.set(PetBehavior.PETTED, {
-      enter: (ctx) => { ctx.velocity.x = 0; },
+      enter: () => {},
       update: (dt, ctx) => {
+        decelerateTangent(dt, ctx);
         ctx.stats.affection += 3 * dt / 1000;
         ctx.stats.mood += 1 * dt / 1000;
         ctx.stats.trust += 0.5 * dt / 1000;

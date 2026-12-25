@@ -1,6 +1,6 @@
 import { Vector2 } from './Vector2';
 import { CANVAS_LOGICAL_SIZE, FIXED_TIMESTEP_MS, MAX_FRAME_DELTA_MS, ROLL_LIMIT_DEG } from '@pocket-pet/shared';
-import type { PhysicsObject, Vector2 as IVector2 } from '@pocket-pet/shared';
+import type { PhysicsObject, Vector2 as IVector2, ContactSurfaceInfo } from '@pocket-pet/shared';
 
 export interface CollisionEvent {
   objectA: PhysicsObject;
@@ -66,6 +66,8 @@ export class PhysicsWorld {
   private maxStepsPerFrame = MAX_STEPS_PER_FRAME;
   private maxFrameTimeMs = MAX_FRAME_DELTA_MS;
   private currentStep = 0;
+  /** Per-object contact surface cache, updated each step. */
+  private contactSurfaceCache = new Map<string, ContactSurfaceInfo>();
 
   constructor(config?: Partial<PhysicsWorldConfig>) {
     this.config = { ...DEFAULT_CONFIG, ...config };
@@ -147,22 +149,98 @@ export class PhysicsWorld {
 
   /** Check if an object is currently grounded (resting on the wall gravity points toward). */
   isGrounded(objId: string): boolean {
+    const surface = this.getContactSurface(objId);
+    if (surface) return surface.isContacting && surface.gravityPressesToSurface;
+    // Fallback: compute on demand if cache is empty (e.g. before first step).
+    const computed = this.computeContactSurface(objId);
+    return computed.isContacting && computed.gravityPressesToSurface;
+  }
+
+  /**
+   * Compute contact surface info for an object based on its current position,
+   * the bounds, and the gravity direction. This is the single source of truth
+   * for grounded detection and movement-axis resolution.
+   */
+  computeContactSurface(objId: string): ContactSurfaceInfo {
     const obj = this.objects.get(objId);
-    if (!obj) return false;
+    if (!obj) {
+      return {
+        isContacting: false, contactSide: null,
+        contactNormal: { x: 0, y: 0 }, movementTangent: { x: 0, y: 0 },
+        gravityPressesToSurface: false, isStableSupport: false,
+        alongGroundAxis: 'x', awayAxis: 'y', awaySign: -1,
+      };
+    }
     const bounds = this.getBounds();
     const halfW = obj.hitW !== undefined ? obj.hitW / 2 : (obj.halfWidth ?? obj.collisionRadius);
     const halfH = obj.hitH !== undefined ? obj.hitH / 2 : (obj.halfHeight ?? obj.collisionRadius);
     const gd = this.gravityDirection;
+
     const onBottom = obj.position.y + halfH >= bounds.bottom - 0.5;
     const onTop = obj.position.y - halfH <= bounds.top + 0.5;
     const onRight = obj.position.x + halfW >= bounds.right - 0.5;
     const onLeft = obj.position.x - halfW <= bounds.left + 0.5;
-    return (
-      (onBottom && gd.y > 0) ||
-      (onTop && gd.y < 0) ||
-      (onRight && gd.x > 0) ||
-      (onLeft && gd.x < 0)
-    );
+    const isContacting = onBottom || onTop || onRight || onLeft;
+
+    // Select candidate contact surface based on gravity main component axis.
+    // |gd.y| >= |gd.x| → floor/ceiling; else → left/right wall.
+    let contactSide: 'bottom' | 'top' | 'left' | 'right' | null = null;
+    if (Math.abs(gd.y) >= Math.abs(gd.x)) {
+      if (gd.y > 0 && onBottom) contactSide = 'bottom';
+      else if (gd.y < 0 && onTop) contactSide = 'top';
+    } else {
+      if (gd.x > 0 && onRight) contactSide = 'right';
+      else if (gd.x < 0 && onLeft) contactSide = 'left';
+    }
+
+    // Derive axes from contact side, or fallback to gravity direction when airborne.
+    let alongGroundAxis: 'x' | 'y' = 'x';
+    let awayAxis: 'x' | 'y' = 'y';
+    let awaySign = -1;
+    let contactNormal = { x: 0, y: 0 };
+    let movementTangent = { x: 0, y: 0 };
+
+    if (contactSide === 'bottom') {
+      contactNormal = { x: 0, y: -1 }; movementTangent = { x: 1, y: 0 };
+      alongGroundAxis = 'x'; awayAxis = 'y'; awaySign = -1;
+    } else if (contactSide === 'top') {
+      contactNormal = { x: 0, y: 1 }; movementTangent = { x: 1, y: 0 };
+      alongGroundAxis = 'x'; awayAxis = 'y'; awaySign = 1;
+    } else if (contactSide === 'left') {
+      contactNormal = { x: 1, y: 0 }; movementTangent = { x: 0, y: 1 };
+      alongGroundAxis = 'y'; awayAxis = 'x'; awaySign = 1;
+    } else if (contactSide === 'right') {
+      contactNormal = { x: -1, y: 0 }; movementTangent = { x: 0, y: 1 };
+      alongGroundAxis = 'y'; awayAxis = 'x'; awaySign = -1;
+    } else {
+      // Airborne: derive axes from gravity direction (same logic as resolveGroundDirection fallback).
+      if (Math.abs(gd.y) >= Math.abs(gd.x)) {
+        alongGroundAxis = 'x'; awayAxis = 'y';
+        awaySign = gd.y > 0 ? -1 : (gd.y < 0 ? 1 : -1);
+      } else {
+        alongGroundAxis = 'y'; awayAxis = 'x';
+        awaySign = gd.x > 0 ? -1 : (gd.x < 0 ? 1 : -1);
+      }
+    }
+
+    const gravityPressesToSurface = contactSide !== null &&
+      (gd.x * contactNormal.x + gd.y * contactNormal.y) < 0;
+
+    const normalVelocity = contactSide !== null
+      ? (obj.velocity.x * contactNormal.x + obj.velocity.y * contactNormal.y)
+      : 0;
+    const isStableSupport = gravityPressesToSurface && Math.abs(normalVelocity) < 5;
+
+    return {
+      isContacting, contactSide, contactNormal, movementTangent,
+      gravityPressesToSurface, isStableSupport,
+      alongGroundAxis, awayAxis, awaySign,
+    };
+  }
+
+  /** Get cached contact surface info (updated each physics step). */
+  getContactSurface(objId: string): ContactSurfaceInfo | null {
+    return this.contactSurfaceCache.get(objId) ?? null;
   }
 
   onCollision(callback: (event: CollisionEvent) => void): () => void {
@@ -213,11 +291,13 @@ export class PhysicsWorld {
       const halfH = obj.hitH !== undefined ? obj.hitH / 2 : (obj.halfHeight ?? obj.collisionRadius);
 
       // --- 1. Rotating gravity -> velocity (semi-implicit Euler) ---
-      // Horizontal: full g along the (clamped) tilt direction.
-      // Vertical:   g * gravityScale (near-weightless during a shake => floaty bounce).
+      // gravityScale is the overall gravity multiplier — it applies to BOTH X and Y
+      // components so horizontal gravity (tilt) is also scaled during shake (weightless)
+      // or heavy modes. NaN is treated as 1 (normal); negative values clamped to 0.
       const g = this.config.gravity;
-      obj.velocity.x += this.gravityDirection.x * g * dt;
-      obj.velocity.y += this.gravityDirection.y * g * obj.gravityScale * dt;
+      const effectiveGravityScale = Number.isFinite(obj.gravityScale) ? Math.max(0, obj.gravityScale) : 1;
+      obj.velocity.x += this.gravityDirection.x * g * effectiveGravityScale * dt;
+      obj.velocity.y += this.gravityDirection.y * g * effectiveGravityScale * dt;
       // Explicit one-shot external acceleration (usually zero).
       obj.velocity.x += obj.acceleration.x * dt;
       obj.velocity.y += obj.acceleration.y * dt;
@@ -381,6 +461,11 @@ export class PhysicsWorld {
         }
       }
     }
+
+    // --- 6. Update contact surface cache for all objects ---
+    for (const obj of objects) {
+      this.contactSurfaceCache.set(obj.id, this.computeContactSurface(obj.id));
+    }
   }
 
   reset(): void {
@@ -388,6 +473,7 @@ export class PhysicsWorld {
     this.gravityDirection.set(0, 1);
     this.accumulator = 0;
     this.currentStep = 0;
+    this.contactSurfaceCache.clear();
   }
 
   getConfig(): PhysicsWorldConfig {

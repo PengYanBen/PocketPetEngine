@@ -351,6 +351,7 @@ export class PetRuntime {
       deltaTime,
       gravityDirection: this.physicsWorld.getGravityDirection(),
       isGrounded: this.physicsWorld.isGrounded(this.petPhysicsId),
+      contactSurface: this.physicsWorld.getContactSurface(this.petPhysicsId) ?? undefined,
     };
   }
 

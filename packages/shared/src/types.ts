@@ -199,3 +199,27 @@ export type AnimationLoadStatus = 'idle' | 'loading' | 'ready' | 'error';
 export interface AnimationManifest {
   animations: AnimationDefinition[];
 }
+
+// Contact surface info — unified model for grounded detection and movement axes.
+// Shared between PhysicsWorld (computes) and BehaviorSystem (consumes) so both
+// layers use the same direction rules, eliminating inconsistent if/else branches.
+export interface ContactSurfaceInfo {
+  /** Whether the object is touching any boundary at all. */
+  isContacting: boolean;
+  /** Which wall the object is resting on, or null when airborne. */
+  contactSide: 'bottom' | 'top' | 'left' | 'right' | null;
+  /** Contact normal unit vector (pointing from the surface into the object). */
+  contactNormal: { x: number; y: number };
+  /** Movement tangent unit vector (along the contact surface). */
+  movementTangent: { x: number; y: number };
+  /** Whether gravity is pressing the object toward this contact surface. */
+  gravityPressesToSurface: boolean;
+  /** Whether the object is in stable support (grounded AND near-zero normal velocity). */
+  isStableSupport: boolean;
+  /** Axis along the ground: "x" for floor/ceiling, "y" for left/right walls. */
+  alongGroundAxis: 'x' | 'y';
+  /** Axis away from ground (jump direction). */
+  awayAxis: 'x' | 'y';
+  /** Sign for away direction: -1 or +1. */
+  awaySign: number;
+}
