@@ -25,6 +25,10 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: TypeScript type check
+        run: pnpm exec tsc --noEmit
+        timeout-minutes: 5
+
       - name: Run unit tests
         run: pnpm test
 

@@ -1,5 +1,5 @@
-import { PetBehavior, InteractionType, CANVAS_LOGICAL_SIZE, DEFAULT_STATS, DEFAULT_PERSONALITY, MAX_FRAME_DELTA_MS, PET_VIEWPORT_BOUNDS, PET_PHYSICS_DEFAULTS, ROLL_THRESHOLD, ROLL_ANGULAR_VELOCITY_BASE, ROLL_ANGULAR_VELOCITY_MAX, ROLL_FRICTION, ActionState } from '@pocket-pet/shared';
-import type { PetState, PetStats as IPetStats, PetPersonality as IPetPersonality, SensorFrame, GestureEvent, FoodObject, PhysicsObject, AnimationDefinition, AnimationManifest, ActionsManifest, PhysicsSyncEvent } from '@pocket-pet/shared';
+import { PetBehavior, InteractionType, CANVAS_LOGICAL_SIZE, DEFAULT_STATS, DEFAULT_PERSONALITY, MAX_FRAME_DELTA_MS, PET_VIEWPORT_BOUNDS, PET_PHYSICS_DEFAULTS, ROLL_THRESHOLD, ROLL_ANGULAR_VELOCITY_BASE, ROLL_ANGULAR_VELOCITY_MAX, ROLL_FRICTION, ActionState, ActionPriority } from '@pocket-pet/shared';
+import type { PetState, PetStats as IPetStats, PetPersonality as IPetPersonality, SensorFrame, GestureEvent, FoodObject, PhysicsObject, AnimationDefinition, AnimationManifest, ActionsManifest, PhysicsSyncEvent, AnimationCategory, AnimationAsset, ActionVariantConfig, ActionSequenceConfig } from '@pocket-pet/shared';
 import { Vector2 } from '../physics/Vector2';
 import { EventBus } from '../events/EventBus';
 import { PetStats } from '../stats/PetStats';
@@ -10,6 +10,8 @@ import { AnimationController } from '../animation/AnimationController';
 import { ActionStateMachine } from '../animation/ActionStateMachine';
 import { ActionStateMapper } from '../animation/ActionStateMapper';
 import { PhysicsAnimationSync } from '../animation/PhysicsAnimationSync';
+import { ActionDispatcher } from '../animation/ActionDispatcher';
+import { ActionSequencePlayer } from '../animation/ActionSequencePlayer';
 import { GestureRecognizer } from '../gesture/GestureRecognizer';
 import { BehaviorSystem } from '../behavior/BehaviorSystem';
 import { ACTION_PHYSICS_PRESETS, resolvePresetKey } from '../physics/ActionPhysicsPresets';
@@ -52,6 +54,8 @@ export class PetRuntime {
   private actionStateMachine: ActionStateMachine | null = null;
   private actionStateMapper: ActionStateMapper | null = null;
   private physicsAnimationSync: PhysicsAnimationSync | null = null;
+  private actionDispatcher: ActionDispatcher | null = null;
+  private actionSequencePlayer: ActionSequencePlayer | null = null;
   private prevGrounded = false;
   private prevVelocityY = 0;
 
@@ -193,6 +197,17 @@ export class PetRuntime {
     this.actionStateMachine.setErrorLog(this.errorLog);
     this.physicsAnimationSync = new PhysicsAnimationSync();
     this.physicsAnimationSync.initialize(this.eventBus, this.actionStateMachine);
+
+    // Create ActionDispatcher and inject into mapper for multi-variant selection
+    this.actionDispatcher = new ActionDispatcher(registry, this.actionStateMapper);
+    this.actionDispatcher.setErrorLog(this.errorLog);
+    this.actionStateMapper.setDispatcher(this.actionDispatcher);
+    this.configureVariantConfigs();
+
+    // Create ActionSequencePlayer and configure sleep/eat sequences
+    this.actionSequencePlayer = new ActionSequencePlayer(player, registry);
+    this.actionSequencePlayer.setErrorLog(this.errorLog);
+    this.configureSequenceConfigs();
 
     // If animations are already loaded (e.g. after reset), sync to current behavior
     if (this.animationController.getLoadStatus() === 'ready') {
@@ -367,6 +382,9 @@ export class PetRuntime {
 
     // Update animation controller
     this.animationController.update(dt);
+
+    // Update action sequence player (drives loop-stage timing and sequence advancement)
+    this.actionSequencePlayer?.update(dt);
 
     // Update food states
     this.updateFoods(dt);
@@ -921,6 +939,143 @@ export class PetRuntime {
   }
 
   /**
+   * Configure variant configs for each ActionState that uses ActionDispatcher.
+   * SLEEP and EAT are excluded — they use ActionSequencePlayer instead.
+   */
+  private configureVariantConfigs(): void {
+    if (!this.actionDispatcher) return;
+
+    // IDLE: A01 is primary (idle_breathing, loop); A02-A11 are random micro-actions
+    // A01 has high weight so it's selected most of the time; variants add variety
+    this.actionDispatcher.setVariantConfig(ActionState.IDLE, {
+      assetIds: ['A01', 'A02', 'A03', 'A04', 'A05', 'A06', 'A07', 'A08', 'A09', 'A10', 'A11'],
+      weights: { A01: 10, A02: 1, A03: 1, A04: 1, A05: 1, A06: 1, A07: 1, A08: 1, A09: 1, A10: 1, A11: 1 },
+      cooldownMs: 5000,
+      avoidRepeat: true,
+      switchTiming: 'cycle_complete',
+    });
+
+    // WALK: A13 (normal_walk) is primary; A12 (slow_walk) is variant
+    this.actionDispatcher.setVariantConfig(ActionState.WALK, {
+      assetIds: ['A12', 'A13'],
+      weights: { A12: 3, A13: 7 },
+      cooldownMs: 3000,
+      avoidRepeat: true,
+      switchTiming: 'cycle_complete',
+    });
+
+    // RUN: A14 (fast_trot) is primary; A15 (full_sprint) is variant
+    this.actionDispatcher.setVariantConfig(ActionState.RUN, {
+      assetIds: ['A14', 'A15'],
+      weights: { A14: 7, A15: 3 },
+      cooldownMs: 3000,
+      avoidRepeat: true,
+      switchTiming: 'cycle_complete',
+    });
+
+    // JUMP: A22 (small_hop) and A23 (high_jump) — conditional selection
+    this.actionDispatcher.setVariantConfig(ActionState.JUMP, {
+      assetIds: ['A22', 'A23'],
+      avoidRepeat: true,
+      switchTiming: 'action_complete',
+    });
+
+    // AIRBORNE: A24 (jump_rising) and A25 (airborne_hover) — both loop
+    this.actionDispatcher.setVariantConfig(ActionState.AIRBORNE, {
+      assetIds: ['A24', 'A25'],
+      avoidRepeat: true,
+      switchTiming: 'cycle_complete',
+    });
+
+    // LAND: A27 (land_two_feet) primary; A28 (landing_buffer) variant
+    this.actionDispatcher.setVariantConfig(ActionState.LAND, {
+      assetIds: ['A27', 'A28'],
+      avoidRepeat: true,
+      switchTiming: 'action_complete',
+    });
+
+    // RECOVER: A30 (fall_get_up) primary; A29 (lose_balance) variant
+    this.actionDispatcher.setVariantConfig(ActionState.RECOVER, {
+      assetIds: ['A29', 'A30'],
+      avoidRepeat: true,
+      switchTiming: 'action_complete',
+    });
+
+    // HAPPY: A31 (happy_smile) primary; A32 (very_excited) variant
+    this.actionDispatcher.setVariantConfig(ActionState.HAPPY, {
+      assetIds: ['A31', 'A32'],
+      cooldownMs: 3000,
+      avoidRepeat: true,
+      switchTiming: 'cycle_complete',
+    });
+
+    // INTERACT: A54 (petted_head) is primary; A55-A57 are touch variants
+    // NOT A51-A53 (those are in INTERACT_NOTICE chain)
+    this.actionDispatcher.setVariantConfig(ActionState.INTERACT, {
+      assetIds: ['A54', 'A55', 'A56', 'A57'],
+      weights: { A54: 7, A55: 2, A56: 1, A57: 1 },
+      avoidRepeat: true,
+      switchTiming: 'action_complete',
+    });
+
+    // SLEEP: A78 (sleep_breathing, loop) primary; A77/A79 variants
+    this.actionDispatcher.setVariantConfig(ActionState.SLEEP, {
+      assetIds: ['A77', 'A78', 'A79'],
+      weights: { A77: 2, A78: 7, A79: 1 },
+      cooldownMs: 5000,
+      avoidRepeat: true,
+      switchTiming: 'cycle_complete',
+    });
+
+    // EAT: A44 (happy_eating, loop) primary; A43 (sit_to_eat) variant
+    this.actionDispatcher.setVariantConfig(ActionState.EAT, {
+      assetIds: ['A43', 'A44'],
+      weights: { A43: 2, A44: 8 },
+      avoidRepeat: true,
+      switchTiming: 'cycle_complete',
+    });
+  }
+
+  /**
+   * Configure sleep and eat action sequences.
+   */
+  private configureSequenceConfigs(): void {
+    if (!this.actionSequencePlayer) return;
+
+    // Sleep sequence: A75→A76→A77→A78(loop 10s)→A79(optional 30%)→A80→IDLE
+    this.actionSequencePlayer.setSequenceConfig('sleep', {
+      sequenceId: 'sleep',
+      stages: [
+        { actionId: 'A75', playType: 'once', onComplete: 'advance' },
+        { actionId: 'A76', playType: 'once', onComplete: 'advance', degradeActionId: 'A75' },
+        { actionId: 'A77', playType: 'once', onComplete: 'advance', degradeActionId: 'A76' },
+        { actionId: 'A78', playType: 'loop', durationMs: 10000, onComplete: 'advance', degradeActionId: 'A77' },
+        { actionId: 'A79', playType: 'once', optional: true, optionalProbability: 0.3, onComplete: 'advance' },
+        { actionId: 'A80', playType: 'once', onComplete: 'advance', degradeActionId: 'A78' },
+        { actionId: null, playType: 'state_transition', targetState: ActionState.IDLE },
+      ],
+      interruptibleBy: [ActionPriority.CRITICAL, ActionPriority.INTERACTIVE],
+    });
+
+    // Eat sequence: A41→A42→A43→A44(loop 3s)→A45(loop 3s)→A46→A47(loop 3s)→A48→IDLE
+    this.actionSequencePlayer.setSequenceConfig('eat', {
+      sequenceId: 'eat',
+      stages: [
+        { actionId: 'A41', playType: 'once', onComplete: 'advance' },
+        { actionId: 'A42', playType: 'once', onComplete: 'advance', degradeActionId: 'A41' },
+        { actionId: 'A43', playType: 'once', onComplete: 'advance', degradeActionId: 'A42' },
+        { actionId: 'A44', playType: 'loop', durationMs: 3000, onComplete: 'advance', degradeActionId: 'A43' },
+        { actionId: 'A45', playType: 'loop', durationMs: 3000, onComplete: 'advance', degradeActionId: 'A44' },
+        { actionId: 'A46', playType: 'once', onComplete: 'advance', degradeActionId: 'A45' },
+        { actionId: 'A47', playType: 'loop', durationMs: 3000, onComplete: 'advance', degradeActionId: 'A46' },
+        { actionId: 'A48', playType: 'once', onComplete: 'advance', degradeActionId: 'A47' },
+        { actionId: null, playType: 'state_transition', targetState: ActionState.IDLE },
+      ],
+      interruptibleBy: [ActionPriority.CRITICAL],
+    });
+  }
+
+  /**
    * Sync animation to the current behavior via the ActionStateMachine.
    *
    * Behaviors with a corresponding ActionState (IDLE, WALK, RUN, JUMP, EAT,
@@ -957,7 +1112,14 @@ export class PetRuntime {
 
     const actionState = behaviorToActionState[behavior];
     if (actionState && this.actionStateMachine) {
-      this.actionStateMachine.requestAction(actionState);
+      // SLEEP and EAT use ActionSequencePlayer for multi-stage sequences
+      if (behavior === PetBehavior.SLEEP && this.actionSequencePlayer) {
+        this.actionSequencePlayer.playSequence('sleep');
+      } else if (behavior === PetBehavior.EAT && this.actionSequencePlayer) {
+        this.actionSequencePlayer.playSequence('eat');
+      } else {
+        this.actionStateMachine.requestAction(actionState);
+      }
     } else {
       const assetId = behaviorToAssetId[behavior];
       if (assetId && this.animationController.isSpriteSheetMode()) {
@@ -997,6 +1159,44 @@ export class PetRuntime {
     }
   }
 
+  // === Unified animation playback interfaces ===
+
+  /**
+   * Play an animation by its action ID (e.g. "A12").
+   * Bypasses the state machine priority check — directly calls AnimationPlayer.play().
+   */
+  playById(actionId: string): boolean {
+    if (!this.initialized || !this.animationController.isSpriteSheetMode()) return false;
+    return this.animationController.getPlayer().play(actionId);
+  }
+
+  /**
+   * Play an animation by semantic ActionState (e.g. ActionState.IDLE).
+   * Goes through the state machine priority check and ActionDispatcher variant selection.
+   */
+  playByState(state: ActionState): boolean {
+    if (!this.initialized || !this.actionStateMachine) return false;
+    this.actionStateMachine.requestAction(state);
+    return true;
+  }
+
+  /**
+   * Play a pre-configured action sequence (e.g. "sleep", "eat").
+   * Delegates to ActionSequencePlayer.
+   */
+  playSequence(sequenceId: string): boolean {
+    if (!this.initialized || !this.actionSequencePlayer) return false;
+    return this.actionSequencePlayer.playSequence(sequenceId);
+  }
+
+  /**
+   * Query all animation assets in a given category (e.g. "sleep", "eating").
+   */
+  queryByCategory(category: AnimationCategory): AnimationAsset[] {
+    if (!this.animationController.isSpriteSheetMode()) return [];
+    return this.animationController.getRegistry().getByCategory(category);
+  }
+
   isPaused(): boolean {
     return this.paused;
   }
@@ -1034,9 +1234,13 @@ export class PetRuntime {
     this.gestureRecognizer.reset();
     this.behaviorSystem.reset();
     this.errorLog.dispose();
+    this.actionDispatcher?.reset();
+    this.actionSequencePlayer?.reset();
     this.actionStateMachine = null;
     this.actionStateMapper = null;
     this.physicsAnimationSync = null;
+    this.actionDispatcher = null;
+    this.actionSequencePlayer = null;
     this.prevGrounded = false;
     this.prevVelocityY = 0;
     this.initialized = false;

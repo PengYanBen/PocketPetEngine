@@ -23,6 +23,9 @@ export class AnimationPlayer {
   private frameTimer = 0;
   private isPaused = false;
   private onCompleteCallback: (() => void) | null = null;
+  // Track whether a once-animation has finished playing.
+  // When true, calling play() with the same ID will restart from frame 0.
+  private onceCompleted = false;
 
   constructor(
     registry: AnimationAssetRegistry,
@@ -51,7 +54,8 @@ export class AnimationPlayer {
     }
 
     // Same animation already playing — don't reset frame index
-    if (this.currentAnimationId === animationId) {
+    // UNLESS the once-animation has completed (then restart from frame 0)
+    if (this.currentAnimationId === animationId && !this.onceCompleted) {
       if (onComplete) this.onCompleteCallback = onComplete;
       return true;
     }
@@ -61,6 +65,7 @@ export class AnimationPlayer {
     this.currentFrameIndex = 0;
     this.frameTimer = 0;
     this.isPaused = false;
+    this.onceCompleted = false;
     this.onCompleteCallback = onComplete ?? null;
     return true;
   }
@@ -102,6 +107,7 @@ export class AnimationPlayer {
         } else {
           // Once-play complete — clamp to last frame, fire callback
           this.currentFrameIndex = this.currentAsset.frameCount - 1;
+          this.onceCompleted = true;
           const cb = this.onCompleteCallback;
           this.onCompleteCallback = null;
           if (cb) cb();

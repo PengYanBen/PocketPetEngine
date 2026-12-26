@@ -6,6 +6,7 @@ import type {
   AnimationPlayType,
 } from '@pocket-pet/shared';
 import { SPRITE_SHEET_SPEC } from '@pocket-pet/shared';
+import { PathNormalizer } from './PathNormalizer';
 
 /**
  * ManifestParser — parses actions.json manifest into AnimationAsset[].
@@ -28,9 +29,9 @@ export class ManifestParser {
       .map((action) => {
         const category = action.category as AnimationCategory;
         const type: AnimationPlayType = this.inferPlayType(category, action.name);
-        const imagePath =
-          action.sheet ??
-          `spriteSheet/sheets/${action.id}_${action.name}.png`;
+        const imagePath = PathNormalizer.normalize(
+          action.sheet ?? `spriteSheet/sheets/${action.id}_${action.name}.png`,
+        );
 
         return {
           id: action.id,
@@ -71,7 +72,18 @@ export class ManifestParser {
     const loopNames = ['jump_rising', 'airborne_hover', 'jump_falling'];
     if (loopNames.includes(name)) return 'loop';
 
-    const loopCategories: AnimationCategory[] = ['idle', 'movement', 'sleep'];
+    // Sleep: only sleep_breathing is loop; others are once
+    if (category === 'sleep') {
+      return name === 'sleep_breathing' ? 'loop' : 'once';
+    }
+
+    // Eating: happy_eating, chewing, drinking are loop; others are once
+    if (category === 'eating') {
+      const loopEatingNames = ['happy_eating', 'chewing', 'drinking'];
+      return loopEatingNames.includes(name) ? 'loop' : 'once';
+    }
+
+    const loopCategories: AnimationCategory[] = ['idle', 'movement'];
     return loopCategories.includes(category) ? 'loop' : 'once';
   }
 }

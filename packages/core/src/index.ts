@@ -16,6 +16,14 @@ export { ManifestParser } from './animation/ManifestParser';
 export { ActionStateMachine } from './animation/ActionStateMachine';
 export { ActionStateMapper } from './animation/ActionStateMapper';
 export { PhysicsAnimationSync } from './animation/PhysicsAnimationSync';
+export { PathNormalizer } from './animation/PathNormalizer';
+export { ActionDispatcher } from './animation/ActionDispatcher';
+export { ActionSequencePlayer } from './animation/ActionSequencePlayer';
+export {
+  getSharedRegistry,
+  getSharedLoader,
+  disposeSharedResources,
+} from './animation/SharedAnimationResources';
 export { GestureRecognizer } from './gesture/GestureRecognizer';
 export type { GestureRecognizerConfig } from './gesture/GestureRecognizer';
 export { BehaviorSystem } from './behavior/BehaviorSystem';

@@ -105,21 +105,22 @@ describe('ManifestParser', () => {
     expect(assets[0].frameWidth).toBe(128);
     expect(assets[0].frameHeight).toBe(128);
     expect(assets[0].fps).toBe(12);
-    expect(assets[0].imagePath).toBe('sheets/A01.png');
+    expect(assets[0].imagePath).toBe('/sheets/A01.png');
   });
 
-  it('inferPlayType returns loop for idle/movement/sleep categories', () => {
+  it('inferPlayType returns loop for idle/movement categories and sleep_breathing', () => {
     const parser = new ManifestParser();
     const manifest = makeMockManifest();
     const assets = parser.parse(manifest);
 
     const idle = assets.find((a) => a.id === 'A01')!;
     const walk = assets.find((a) => a.id === 'A12')!;
-    const sleep = assets.find((a) => a.id === 'A75')!;
+    const sleepYawn = assets.find((a) => a.id === 'A75')!;
 
     expect(idle.loop).toBe(true);
     expect(walk.loop).toBe(true);
-    expect(sleep.loop).toBe(true);
+    // sleepy_yawn is now 'once' — only sleep_breathing is loop in sleep category
+    expect(sleepYawn.loop).toBe(false);
   });
 
   it('inferPlayType returns once for jump/emotion/eating/interaction categories', () => {

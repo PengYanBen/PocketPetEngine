@@ -1,9 +1,9 @@
 'use client';
 
 import { useRef, useEffect, useState, useCallback } from 'react';
-import { AnimationController } from '@pocket-pet/core';
+import { AnimationPlayer, ManifestParser, getSharedRegistry, getSharedLoader } from '@pocket-pet/core';
 import type { AnimationAsset, AnimationCategory, FrameSlice, ActionsManifest } from '@pocket-pet/shared';
-import { CANVAS_LOGICAL_SIZE, SPRITE_SHEET_SPEC } from '@pocket-pet/shared';
+import { CANVAS_LOGICAL_SIZE } from '@pocket-pet/shared';
 
 const CATEGORY_ORDER: AnimationCategory[] = [
   'idle', 'movement', 'jump', 'emotion', 'eating',
@@ -29,9 +29,14 @@ const CATEGORY_LABELS: Record<AnimationCategory, string> = {
 
 export function AnimationGallery() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const controllerRef = useRef<AnimationController | null>(null);
+  const playerRef = useRef<AnimationPlayer | null>(null);
   const rafRef = useRef<number>(0);
   const lastTimeRef = useRef<number>(0);
+
+  // UI throttling refs — updated every frame, synced to React state at most 10x/sec
+  const frameSliceRef = useRef<FrameSlice | null>(null);
+  const currentFrameRef = useRef<number>(0);
+  const lastUiUpdateRef = useRef<number>(0);
 
   const [assets, setAssets] = useState<AnimationAsset[]>([]);
   const [loadStatus, setLoadStatus] = useState<string>('idle');
@@ -46,32 +51,54 @@ export function AnimationGallery() {
     new Set(['idle', 'movement', 'jump']),
   );
 
-  // === Load manifest and sprite sheets ===
+  // === Load manifest and sprite sheets using shared resources ===
   useEffect(() => {
-    const controller = new AnimationController();
-    controllerRef.current = controller;
+    const registry = getSharedRegistry();
+    const loader = getSharedLoader();
+    const player = new AnimationPlayer(registry, loader);
+    playerRef.current = player;
 
+    // If shared registry already has data (loaded by PetRuntime), use it directly
+    const existingAssets = registry.getAll();
+    if (existingAssets.length > 0) {
+      setAssets(existingAssets);
+      setLoadStatus('ready');
+      const firstIdle = existingAssets.find((a) => a.category === 'idle');
+      if (firstIdle) setSelectedId(firstIdle.id);
+      return;
+    }
+
+    // Shared registry is empty — load manifest into it
     setLoadStatus('loading');
+    const parser = new ManifestParser();
 
     fetch('/spriteSheet/manifests/actions.json')
       .then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json();
       })
-      .then((manifest: ActionsManifest) => controller.loadFromManifest(manifest))
+      .then((manifest: ActionsManifest) => {
+        const parsedAssets = parser.parse(manifest);
+        registry.registerMany(parsedAssets);
+
+        // Load all Sprite Sheet images via shared loader
+        const loadPromises = parsedAssets.map((asset) =>
+          loader.load(asset.imagePath, asset.columns, asset.rows).then((sheet) => {
+            if (sheet) {
+              registry.setLoadStatus(asset.id, 'ready');
+            } else {
+              registry.setLoadStatus(asset.id, 'failed');
+            }
+          })
+        );
+        return Promise.all(loadPromises);
+      })
       .then(() => {
-        setLoadStatus(controller.getLoadStatus());
-        if (controller.getLoadStatus() === 'error') {
-          setLoadError(controller.getLoadError());
-        } else {
-          const allAssets = controller.getRegistry().getAll();
-          setAssets(allAssets);
-          // Auto-select first idle animation
-          const firstIdle = allAssets.find((a) => a.category === 'idle');
-          if (firstIdle) {
-            setSelectedId(firstIdle.id);
-          }
-        }
+        const allAssets = registry.getAll();
+        setAssets(allAssets);
+        setLoadStatus('ready');
+        const firstIdle = allAssets.find((a) => a.category === 'idle');
+        if (firstIdle) setSelectedId(firstIdle.id);
       })
       .catch((err) => {
         setLoadStatus('error');
@@ -80,23 +107,23 @@ export function AnimationGallery() {
 
     return () => {
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
-      controller.dispose();
-      controllerRef.current = null;
+      player.stop();
+      playerRef.current = null;
     };
   }, []);
 
   // === Play selected animation ===
   useEffect(() => {
-    const controller = controllerRef.current;
-    if (!controller || !selectedId) return;
+    const player = playerRef.current;
+    if (!player || !selectedId) return;
 
-    controller.stop();
-    controller.play(selectedId);
-    controller.setFPS(fps);
+    player.stop();
+    player.play(selectedId);
+    player.setFPS(fps);
     setIsPlaying(true);
   }, [selectedId]);
 
-  // === Animation loop ===
+  // === Animation loop with UI throttling ===
   useEffect(() => {
     if (!isPlaying) {
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
@@ -104,9 +131,9 @@ export function AnimationGallery() {
     }
 
     const loop = (timestamp: number) => {
-      const controller = controllerRef.current;
+      const player = playerRef.current;
       const canvas = canvasRef.current;
-      if (!controller || !canvas) {
+      if (!player || !canvas) {
         rafRef.current = requestAnimationFrame(loop);
         return;
       }
@@ -121,18 +148,16 @@ export function AnimationGallery() {
       const deltaTime = Math.min(rawDelta, 250);
       lastTimeRef.current = timestamp;
 
-      controller.update(deltaTime);
+      player.update(deltaTime);
 
-      // Render
+      // Render at full 60fps — Canvas is independent of React state
       const w = CANVAS_LOGICAL_SIZE.width;
       const h = CANVAS_LOGICAL_SIZE.height;
       ctx.clearRect(0, 0, w, h);
 
-      // Dark background
       ctx.fillStyle = '#181825';
       ctx.fillRect(0, 0, w, h);
 
-      // Grid lines for reference
       ctx.strokeStyle = '#313244';
       ctx.lineWidth = 0.5;
       for (let i = 0; i <= w; i += 16) {
@@ -148,9 +173,11 @@ export function AnimationGallery() {
         ctx.stroke();
       }
 
-      // Draw the current animation frame
-      const slice = controller.getFrameSlice();
-      const anchor = controller.getAnchor();
+      const slice = player.getFrameSlice();
+      const registry = getSharedRegistry();
+      const animId = player.getCurrentAnimationId();
+      const asset = animId ? registry.getById(animId) : null;
+      const anchor = asset ? { x: asset.anchorX ?? 32, y: asset.anchorY ?? 32 } : null;
 
       if (slice && slice.image.complete && slice.image.naturalWidth > 0) {
         const sz = 64;
@@ -164,9 +191,16 @@ export function AnimationGallery() {
           dx, dy, sz, sz,
         );
 
-        // Update state for display
-        setFrameSlice(slice);
-        setCurrentFrame(controller.getCurrentFrame());
+        // Update refs every frame (no React re-render)
+        frameSliceRef.current = slice;
+        currentFrameRef.current = player.getCurrentFrameIndex();
+      }
+
+      // Throttle React state updates to at most 10x/sec (every 100ms)
+      if (timestamp - lastUiUpdateRef.current >= 100) {
+        setFrameSlice(frameSliceRef.current);
+        setCurrentFrame(currentFrameRef.current);
+        lastUiUpdateRef.current = timestamp;
       }
 
       rafRef.current = requestAnimationFrame(loop);
@@ -182,26 +216,26 @@ export function AnimationGallery() {
 
   // === FPS change ===
   useEffect(() => {
-    const controller = controllerRef.current;
-    if (controller && selectedId) {
-      controller.setFPS(fps);
+    const player = playerRef.current;
+    if (player && selectedId) {
+      player.setFPS(fps);
     }
   }, [fps, selectedId]);
 
   // === Frame step ===
   const stepFrame = useCallback((delta: number) => {
-    const controller = controllerRef.current;
-    if (!controller || !selectedId) return;
+    const player = playerRef.current;
+    const registry = getSharedRegistry();
+    if (!player || !selectedId) return;
     setIsPlaying(false);
-    const current = controller.getCurrentFrame();
-    const asset = controller.getRegistry().getById(selectedId);
+    const current = player.getCurrentFrameIndex();
+    const asset = registry.getById(selectedId);
     if (!asset) return;
     const newFrame = Math.max(0, Math.min(asset.frameCount - 1, current + delta));
-    controller.getPlayer().setFrameIndex(newFrame);
+    player.setFrameIndex(newFrame);
     setCurrentFrame(newFrame);
 
-    // Update slice display
-    const slice = controller.getFrameSlice();
+    const slice = player.getFrameSlice();
     if (slice) setFrameSlice(slice);
   }, [selectedId]);
 
@@ -235,7 +269,7 @@ export function AnimationGallery() {
 
   // === Get selected asset info ===
   const selectedAsset = selectedId
-    ? controllerRef.current?.getRegistry().getById(selectedId)
+    ? getSharedRegistry().getById(selectedId)
     : null;
 
   return (

@@ -1,5 +1,6 @@
 import type { LoadedSpriteSheet, FrameCoord } from '@pocket-pet/shared';
 import { ErrorLogManager } from '../logging/ErrorLogManager';
+import { PathNormalizer } from './PathNormalizer';
 
 /**
  * SpriteSheetLoader — loads Sprite Sheet PNG images and computes frame coordinates.
@@ -23,8 +24,11 @@ export class SpriteSheetLoader {
     columns: number,
     rows: number,
   ): Promise<LoadedSpriteSheet | null> {
-    // Check cache first
-    const cached = this.cache.get(imagePath);
+    // Normalize path before any cache lookup or network request
+    const normalizedPath = PathNormalizer.normalize(imagePath);
+
+    // Check cache first (using normalized path as key)
+    const cached = this.cache.get(normalizedPath);
     if (cached) return cached;
 
     return new Promise((resolve) => {
@@ -33,7 +37,7 @@ export class SpriteSheetLoader {
         if (img.naturalWidth <= 0 || img.naturalHeight <= 0) {
           this.errorLog?.error(
             'SpriteSheetLoader',
-            `Image loaded but naturalWidth/Height is 0: ${imagePath}`,
+            `Image loaded but naturalWidth/Height is 0: ${normalizedPath}`,
           );
           resolve(null);
           return;
@@ -61,19 +65,19 @@ export class SpriteSheetLoader {
           },
         };
 
-        this.cache.set(imagePath, sheet);
+        this.cache.set(normalizedPath, sheet);
         resolve(sheet);
       };
 
       img.onerror = () => {
         this.errorLog?.error(
           'SpriteSheetLoader',
-          `Failed to load Sprite Sheet: ${imagePath}`,
+          `Failed to load Sprite Sheet: ${normalizedPath}`,
         );
         resolve(null);
       };
 
-      img.src = imagePath;
+      img.src = normalizedPath;
     });
   }
 
@@ -81,7 +85,8 @@ export class SpriteSheetLoader {
    * Get a cached LoadedSpriteSheet without triggering a load.
    */
   getCached(imagePath: string): LoadedSpriteSheet | null {
-    return this.cache.get(imagePath) ?? null;
+    const normalizedPath = PathNormalizer.normalize(imagePath);
+    return this.cache.get(normalizedPath) ?? null;
   }
 
   /**

@@ -206,8 +206,10 @@ export type AnimationCategory =
 // Animation play type — loop or once
 export type AnimationPlayType = 'loop' | 'once';
 
-// ActionState — 14 logical action states for state machine
+// ActionState — logical action states for state machine
+// Core 14 states + chain sub-states for sleep/eat/interact sequences
 export enum ActionState {
+  // Core states (original 14)
   IDLE = 'IDLE',
   WALK = 'WALK',
   RUN = 'RUN',
@@ -222,6 +224,19 @@ export enum ActionState {
   HAPPY = 'HAPPY',
   SCARED = 'SCARED',
   INTERACT = 'INTERACT',
+  // Sleep chain sub-states
+  SLEEP_YAWN = 'SLEEP_YAWN',
+  SLEEP_LIE_DOWN = 'SLEEP_LIE_DOWN',
+  SLEEP_WAKE_UP = 'SLEEP_WAKE_UP',
+  // Eat chain sub-states
+  EAT_NOTICE = 'EAT_NOTICE',
+  EAT_APPROACH = 'EAT_APPROACH',
+  EAT_CHEW = 'EAT_CHEW',
+  EAT_SATISFIED = 'EAT_SATISFIED',
+  // Interact chain sub-states
+  INTERACT_NOTICE = 'INTERACT_NOTICE',
+  INTERACT_PET_HEAD = 'INTERACT_PET_HEAD',
+  INTERACT_PET_HAPPY = 'INTERACT_PET_HAPPY',
 }
 
 // ActionPriority — 6-level priority system for action transitions
@@ -310,9 +325,18 @@ export interface ManifestAction {
   promptFile?: string;
 }
 
-// ActionStateMapping — maps an ActionState to candidate AnimationAssets with fallback
+// ActionStateMapping — maps an ActionState to AnimationAssets with structured fallback
+// primaryAssetId: the main animation for this state (loop for sustained states, once for transitions)
+// variantAssetIds: alternative assets for conditional selection (e.g. walk speed variants)
+// randomIdleAssetIds: random idle micro-actions (blink, ear wiggle, tail sway) — IDLE only
+// randomProbability: chance per dispatch to pick a random idle variant (0-1, default 0)
+// randomCooldownMs: minimum ms between random idle variants (default 5000)
 export interface ActionStateMapping {
-  primaryAssetIds: string[];
+  primaryAssetId: string;
+  variantAssetIds?: string[];
+  randomIdleAssetIds?: string[];
+  randomProbability?: number;
+  randomCooldownMs?: number;
   fallbackCategory?: AnimationCategory;
   fallbackState?: ActionState;
 }
@@ -328,6 +352,47 @@ export interface PhysicsSyncEvent {
 // Animation manifest (loaded from /pets/{petId}/animations/manifest.json)
 export interface AnimationManifest {
   animations: AnimationDefinition[];
+}
+
+// === Increment 3.1: Action Dispatch & Sequence Types ===
+
+// ActionVariantConfig — configures multi-variant random selection for an ActionState
+export interface ActionVariantConfig {
+  assetIds: string[];
+  weights?: Record<string, number>;       // default: all weight=1
+  cooldownMs?: number;                     // default: 3000
+  avoidRepeat?: boolean;                   // default: true
+  switchTiming?: 'cycle_complete' | 'action_complete'; // default: 'cycle_complete'
+}
+
+// SequenceStage — one stage in an action sequence
+export interface SequenceStage {
+  actionId: string | null;                 // null = state_transition stage
+  playType: 'once' | 'loop' | 'state_transition';
+  durationMs?: number;                     // for loop stages
+  optional?: boolean;                      // default: false
+  optionalProbability?: number;            // default: 0.3
+  onComplete?: 'advance' | 'wait';         // default: 'advance'
+  targetState?: ActionState;               // for state_transition stages
+  degradeActionId?: string;                // fallback if actionId asset missing
+}
+
+// ActionSequenceConfig — defines a full action sequence (e.g. sleep, eat)
+export interface ActionSequenceConfig {
+  sequenceId: string;
+  stages: SequenceStage[];
+  interruptibleBy?: ActionPriority[];      // default: [CRITICAL]
+}
+
+// DispatchLogEntry — records each dispatch decision for debugging
+export interface DispatchLogEntry {
+  timestamp: number;
+  state: ActionState;
+  selectedId: string;
+  reason: string;
+  candidates: string[];
+  excludedByCooldown: string[];
+  excludedByRepeat: string | null;
 }
 
 // Contact surface info — unified model for grounded detection and movement axes.
