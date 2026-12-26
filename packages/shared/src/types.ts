@@ -152,6 +152,12 @@ export interface MotionParams {
   limbMotion: number;
   headOffsetX: number;
   headOffsetY: number;
+  /** 碰撞法向量 X [-1,1]，无碰撞时 0 */
+  collisionNormalX?: number;
+  /** 碰撞法向量 Y [-1,1]，无碰撞时 0 */
+  collisionNormalY?: number;
+  /** 碰撞压缩比例 [0, 0.35]，无碰撞时 0。渲染层据此做方向性变形 */
+  collisionSquashRatio?: number;
 }
 
 // Pet runtime state snapshot
@@ -197,7 +203,7 @@ export interface PhysicsObject {
   /** Full hit-box width/height in px (half = hitW/2). Falls back to collisionRadius. */
   hitW?: number;
   hitH?: number;
-  type: 'pet' | 'food';
+  type: 'pet' | 'food' | 'wall';
 }
 
 // Food object in the world
@@ -363,10 +369,18 @@ export interface ActionStateMapping {
 
 // PhysicsSyncEvent — event for physics → animation synchronization
 export interface PhysicsSyncEvent {
-  type: 'grounded' | 'airborne' | 'falling' | 'velocity_reversed';
+  type: 'grounded' | 'airborne' | 'falling' | 'velocity_reversed' | 'collision';
   isGrounded: boolean;
   velocityY: number;
   timestamp: number;
+  /** 碰撞等级（仅 type='collision' 时有效） */
+  collisionLevel?: 'light' | 'medium' | 'heavy';
+  /** 冲击力 (px/s)（仅 type='collision' 时有效） */
+  impactForce?: number;
+  /** 碰撞法向量 X [-1,1]（仅 type='collision' 时有效） */
+  normalX?: number;
+  /** 碰撞法向量 Y [-1,1]（仅 type='collision' 时有效） */
+  normalY?: number;
 }
 
 // Animation manifest (loaded from /pets/{petId}/animations/manifest.json)

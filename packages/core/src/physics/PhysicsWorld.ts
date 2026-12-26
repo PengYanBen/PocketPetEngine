@@ -6,6 +6,14 @@ export interface CollisionEvent {
   objectA: PhysicsObject;
   objectB: PhysicsObject;
   timestamp: number;
+  /** 冲击力 (px/s)，相对速度沿法向量投影的绝对值 */
+  impactForce?: number;
+  /** 碰撞法向量 X 分量 [-1, 1]，从 A 指向 B */
+  normalX?: number;
+  /** 碰撞法向量 Y 分量 [-1, 1]，从 A 指向 B */
+  normalY?: number;
+  /** 穿透深度 (px)，非负 */
+  penetration?: number;
 }
 
 /** Four-sided viewport bounds the objects collide with. */
@@ -365,10 +373,20 @@ export class PhysicsWorld {
       // low (normal mode → pet/food settles on the ground). When restitution is high
       // (shake mode ≥ 0.5), the object still bounces so it can ricochet off all walls.
       const GROUND_BOUNCE_THRESHOLD = 0.5;
+
+      // Track the strongest wall hit for CollisionEvent emission
+      interface WallHit { wallId: string; nx: number; ny: number; force: number; depth: number }
+      let strongestWallHit: WallHit | null = null;
+
       // bottom
       if (obj.position.y + halfH > bounds.bottom) {
+        const depth = obj.position.y + halfH - bounds.bottom;
         obj.position.y = bounds.bottom - halfH;
         if (obj.velocity.y > 0) {
+          const prevForce = (strongestWallHit as WallHit | null)?.force ?? -Infinity;
+          if (obj.velocity.y > prevForce) {
+            strongestWallHit = { wallId: 'wall-bottom', nx: 0, ny: -1, force: Math.abs(obj.velocity.y), depth };
+          }
           if (gd.y > 0 && obj.restitution < GROUND_BOUNCE_THRESHOLD) {
             obj.velocity.y = 0;
           } else {
@@ -379,8 +397,12 @@ export class PhysicsWorld {
       }
       // top
       if (obj.position.y - halfH < bounds.top) {
+        const depth = bounds.top - (obj.position.y - halfH);
         obj.position.y = bounds.top + halfH;
         if (obj.velocity.y < 0) {
+          if (Math.abs(obj.velocity.y) > ((strongestWallHit as WallHit | null)?.force ?? -Infinity)) {
+            strongestWallHit = { wallId: 'wall-top', nx: 0, ny: 1, force: Math.abs(obj.velocity.y), depth };
+          }
           if (gd.y < 0 && obj.restitution < GROUND_BOUNCE_THRESHOLD) {
             obj.velocity.y = 0;
           } else {
@@ -390,8 +412,12 @@ export class PhysicsWorld {
       }
       // left (+ slight angular kick for tumbling — only for non-pet objects like food)
       if (obj.position.x - halfW < bounds.left) {
+        const depth = bounds.left - (obj.position.x - halfW);
         obj.position.x = bounds.left + halfW;
         if (obj.velocity.x < 0) {
+          if (Math.abs(obj.velocity.x) > ((strongestWallHit as WallHit | null)?.force ?? -Infinity)) {
+            strongestWallHit = { wallId: 'wall-left', nx: 1, ny: 0, force: Math.abs(obj.velocity.x), depth };
+          }
           if (gd.x < 0 && obj.restitution < GROUND_BOUNCE_THRESHOLD) {
             obj.velocity.x = 0;
           } else {
@@ -403,8 +429,12 @@ export class PhysicsWorld {
       }
       // right (+ slight angular kick — only for non-pet objects like food)
       if (obj.position.x + halfW > bounds.right) {
+        const depth = obj.position.x + halfW - bounds.right;
         obj.position.x = bounds.right - halfW;
         if (obj.velocity.x > 0) {
+          if (obj.velocity.x > ((strongestWallHit as WallHit | null)?.force ?? -Infinity)) {
+            strongestWallHit = { wallId: 'wall-right', nx: -1, ny: 0, force: Math.abs(obj.velocity.x), depth };
+          }
           if (gd.x > 0 && obj.restitution < GROUND_BOUNCE_THRESHOLD) {
             obj.velocity.x = 0;
           } else {
@@ -412,6 +442,34 @@ export class PhysicsWorld {
             if (Math.abs(obj.velocity.x) < MIN_BOUNCE_SPEED) obj.velocity.x = 0;
             if (obj.angularVelocity !== undefined && obj.type !== 'pet') obj.angularVelocity -= SIDE_WALL_ANGULAR_KICK;
           }
+        }
+      }
+
+      // Emit wall CollisionEvent for the strongest wall hit (if any)
+      if (strongestWallHit && this.collisionCallbacks.size > 0) {
+        const wallObj: PhysicsObject = {
+          id: strongestWallHit.wallId,
+          position: { x: 0, y: 0 },
+          velocity: { x: 0, y: 0 },
+          acceleration: { x: 0, y: 0 },
+          mass: Infinity,
+          gravityScale: 0,
+          friction: 0,
+          restitution: 0,
+          collisionRadius: 0,
+          type: 'wall',
+        };
+        const wallEvent: CollisionEvent = {
+          objectA: obj,
+          objectB: wallObj,
+          timestamp: performance.now(),
+          impactForce: strongestWallHit.force,
+          normalX: strongestWallHit.nx,
+          normalY: strongestWallHit.ny,
+          penetration: strongestWallHit.depth,
+        };
+        for (const cb of this.collisionCallbacks) {
+          cb(wallEvent);
         }
       }
     }
@@ -456,6 +514,10 @@ export class PhysicsWorld {
             objectA: a,
             objectB: b,
             timestamp: performance.now(),
+            impactForce: Math.max(0, Math.abs(dotProduct)),
+            normalX: nx,
+            normalY: ny,
+            penetration: Math.max(0, overlap),
           };
           for (const cb of this.collisionCallbacks) {
             cb(event);

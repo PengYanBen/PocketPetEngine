@@ -181,16 +181,16 @@ describe('PetMotionController — 运动表现控制器', () => {
     expect(minRecoilX).toBeLessThan(-0.5); // 峰值向左反冲（远离右墙）
   });
 
-  it('压缩变形：碰撞时 squashY 减小（压缩）', () => {
+  it('压缩变形：碰撞时 collisionSquashRatio > 0（方向性压缩）', () => {
     const mc = new PetMotionController();
     mc.setPhysicsState({
       angle: 0, gravityX: 0, gravityY: 1,
       isGrounded: true, speed: 0, isShaking: false,
     });
-    mc.injectCollision(0.8, 0, -1); // 地面碰撞
+    mc.injectCollision(0.8, 0, -1, 300); // 地面碰撞，impactForce=300
     for (let i = 0; i < 5; i++) mc.update(0.01667);
     const params = mc.getParams();
-    expect(params.squashY).toBeLessThan(1); // 垂直压缩
+    expect(params.collisionSquashRatio).toBeGreaterThan(0); // 碰撞压缩比例 > 0
   });
 
   it('拉伸变形：空中高速运动时 stretchY 增加（拉伸）', () => {

@@ -168,36 +168,46 @@ export class PetRuntime {
     };
     this.physicsWorld.addObject(petObj);
 
-    // Setup collision handler for pet-food collision AND wall collision feedback
+    // Setup collision handler for pet-food collision AND wall/object collision feedback
     this.physicsWorld.onCollision((event) => {
-      let petObj: PhysicsObject | null = null;
-      let foodObj: PhysicsObject | null = null;
-
-      if (event.objectA.type === 'pet' && event.objectB.type === 'food') {
-        petObj = event.objectA;
-        foodObj = event.objectB;
-      } else if (event.objectB.type === 'pet' && event.objectA.type === 'food') {
-        petObj = event.objectB;
-        foodObj = event.objectA;
+      // Food collision handling
+      if (event.objectA.type === 'food' || event.objectB.type === 'food') {
+        const foodObj = event.objectA.type === 'food' ? event.objectA : event.objectB;
+        if (event.objectA.type === 'pet' || event.objectB.type === 'pet') {
+          this.handleFoodCollision(foodObj.id);
+        }
       }
 
-      if (petObj && foodObj) {
-        this.handleFoodCollision(foodObj.id);
-      }
-
-      // Inject collision feedback into MotionController (for pet-object collisions)
+      // Collision feedback for pet (object-object and wall collisions)
       if (event.objectA.type === 'pet' || event.objectB.type === 'pet') {
         const pet = event.objectA.type === 'pet' ? event.objectA : event.objectB;
         const other = event.objectA.type === 'pet' ? event.objectB : event.objectA;
-        const dx = pet.position.x - other.position.x;
-        const dy = pet.position.y - other.position.y;
-        const dist = Math.sqrt(dx * dx + dy * dy);
-        const nx = dist > 0 ? dx / dist : 0;
-        const ny = dist > 0 ? dy / dist : 1;
-        const relSpeed = Math.hypot(pet.velocity.x - other.velocity.x, pet.velocity.y - other.velocity.y);
-        const intensity = Math.min(1, relSpeed * 0.005);
-        if (intensity > 0.05) {
-          this.motionController.injectCollision(intensity, nx, ny);
+
+        // Use enhanced CollisionEvent data (impactForce, normalX/Y)
+        const impactForce = event.impactForce ?? 0;
+        const nx = event.normalX ?? 0;
+        const ny = event.normalY ?? 0;
+
+        if (impactForce > 10) {
+          const intensity = Math.min(1, impactForce * 0.005);
+          this.motionController.injectCollision(intensity, nx, ny, impactForce);
+
+          // Determine collision level and emit physics:collision event
+          let level: 'light' | 'medium' | 'heavy';
+          if (impactForce < 80) level = 'light';
+          else if (impactForce < 200) level = 'medium';
+          else level = 'heavy';
+
+          this.eventBus.emit('physics:collision', {
+            type: 'collision' as const,
+            isGrounded: this.physicsWorld.isGrounded(this.petPhysicsId),
+            velocityY: pet.velocity.y,
+            timestamp: performance.now(),
+            collisionLevel: level,
+            impactForce,
+            normalX: nx,
+            normalY: ny,
+          } as PhysicsSyncEvent);
         }
       }
     });
@@ -455,38 +465,13 @@ export class PetRuntime {
     const petObjForMotion = this.physicsWorld.getObject(this.petPhysicsId);
     const speedForMotion = petObjForMotion ? Math.hypot(petObjForMotion.velocity.x, petObjForMotion.velocity.y) : 0;
 
-    // Detect wall collisions for MotionController feedback
+    // Trigger landing buffer when pet transitions from airborne to grounded
     if (petObjForMotion) {
-      const vx = petObjForMotion.velocity.x;
-      const vy = petObjForMotion.velocity.y;
-      const bounds = this.physicsWorld.getBounds();
-      const halfW = petObjForMotion.hitW !== undefined ? petObjForMotion.hitW / 2 : (petObjForMotion.halfWidth ?? petObjForMotion.collisionRadius);
-      const halfH = petObjForMotion.hitH !== undefined ? petObjForMotion.hitH / 2 : (petObjForMotion.halfHeight ?? petObjForMotion.collisionRadius);
-
-      // Check each wall: if pet is at the boundary AND velocity reversed in that direction
-      // Left wall
-      if (petObjForMotion.position.x - halfW <= bounds.left + 1 && vx > 0 && this.prevVelocityX < 0) {
-        const intensity = Math.min(1, Math.abs(this.prevVelocityX) * 0.005);
-        if (intensity > 0.05) this.motionController.injectCollision(intensity, 1, 0);
+      const isCurrentlyGrounded = this.physicsWorld.isGrounded(this.petPhysicsId);
+      if (!this.prevGrounded && isCurrentlyGrounded) {
+        // Just landed — trigger landing buffer with impact velocity
+        this.motionController.triggerLanding(this.prevVelocityY);
       }
-      // Right wall
-      if (petObjForMotion.position.x + halfW >= bounds.right - 1 && vx < 0 && this.prevVelocityX > 0) {
-        const intensity = Math.min(1, Math.abs(this.prevVelocityX) * 0.005);
-        if (intensity > 0.05) this.motionController.injectCollision(intensity, -1, 0);
-      }
-      // Bottom (ground)
-      if (petObjForMotion.position.y + halfH >= bounds.bottom - 1 && vy < 0 && this.prevVelocityY > 0) {
-        const intensity = Math.min(1, Math.abs(this.prevVelocityY) * 0.005);
-        if (intensity > 0.05) this.motionController.injectCollision(intensity, 0, -1);
-      }
-      // Top
-      if (petObjForMotion.position.y - halfH <= bounds.top + 1 && vy > 0 && this.prevVelocityY < 0) {
-        const intensity = Math.min(1, Math.abs(this.prevVelocityY) * 0.005);
-        if (intensity > 0.05) this.motionController.injectCollision(intensity, 0, 1);
-      }
-
-      this.prevVelocityX = vx;
-      this.prevVelocityY = vy;
     }
 
     this.motionController.setPhysicsState({

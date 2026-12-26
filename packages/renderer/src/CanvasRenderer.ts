@@ -265,6 +265,23 @@ export class CanvasRenderer {
         ctx.scale(scaleX, scaleY);
       }
 
+      // 4b. Apply directional collision deformation (rotate-scale-rotate)
+      const collisionNormalX = mp?.collisionNormalX ?? 0;
+      const collisionNormalY = mp?.collisionNormalY ?? 0;
+      const collisionSquashRatio = mp?.collisionSquashRatio ?? 0;
+      if (collisionSquashRatio > 0.005 &&
+          (Math.abs(collisionNormalX) > 0.01 || Math.abs(collisionNormalY) > 0.01)) {
+        // Rotate to normal direction, scale along/perpendicular, rotate back
+        const normalAngle = Math.atan2(collisionNormalY, collisionNormalX);
+        ctx.rotate(normalAngle);
+        // Along normal (X' axis): compression
+        const scaleAlong = 1 - collisionSquashRatio;
+        // Perpendicular (Y' axis): expansion (area ~conserved)
+        const scalePerp = 1 + collisionSquashRatio * 0.2;
+        ctx.scale(scaleAlong, scalePerp);
+        ctx.rotate(-normalAngle);
+      }
+
       // 5. Draw the sprite frame centered on the anchor point
       ctx.drawImage(
         slice.image, slice.sx, slice.sy, slice.sw, slice.sh,
