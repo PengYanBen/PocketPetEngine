@@ -136,6 +136,24 @@ export interface PetTemplateManifest {
   animationsDir: string;
 }
 
+// Motion parameters for procedural body deformation (visual-only, does not affect physics)
+export interface MotionParams {
+  bodyTilt: number;
+  bodyRotation: number;
+  squashY: number;
+  squashX: number;
+  stretchY: number;
+  stretchX: number;
+  wobble: number;
+  wobblePhase: number;
+  recoilX: number;
+  recoilY: number;
+  recovery: number;
+  limbMotion: number;
+  headOffsetX: number;
+  headOffsetY: number;
+}
+
 // Pet runtime state snapshot
 export interface PetState {
   position: Vector2;
@@ -148,6 +166,8 @@ export interface PetState {
   angle?: number;
   /** Angular velocity (rad/s) for tumble. */
   angularVelocity?: number;
+  /** Procedural motion parameters for body deformation (visual-only). */
+  motionParams?: MotionParams;
   lastUpdateTime: number;
 }
 

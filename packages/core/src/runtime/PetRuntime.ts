@@ -20,6 +20,10 @@ import { ErrorLogManager } from '../logging/ErrorLogManager';
 import { PetBridge } from '../bridge/PetBridge';
 import type { PetSensorPacket } from '../bridge/PetBridge';
 import type { BehaviorContext } from '../behavior/BehaviorSystem';
+import { SensorInputFilter } from '../sensor/SensorInputFilter';
+import type { FilteredSensorInput } from '../sensor/SensorInputFilter';
+import { PetMotionController } from '../animation/PetMotionController';
+import type { MotionParams } from '@pocket-pet/shared';
 
 export class PetRuntime {
   private position = new Vector2(CANVAS_LOGICAL_SIZE.width / 2, CANVAS_LOGICAL_SIZE.height / 2);
@@ -49,6 +53,18 @@ export class PetRuntime {
   private petAngle = 0;
   // Unified sensor entry shared by the device controller and (future) hardware MPU6050.
   private bridge = new PetBridge();
+  // Sensor input filter: dead-zone, smoothing, rate-limit, shake detection
+  private sensorInputFilter = new SensorInputFilter();
+  // Pet motion controller: procedural body deformation (visual-only)
+  private motionController = new PetMotionController();
+  // Last filtered sensor input (for MotionController to consume)
+  private lastFilteredInput: FilteredSensorInput | null = null;
+  // Smoothed gravity direction (continuously updated in update loop)
+  private smoothedGravityRoll = 0;
+  private smoothedGravityPitch = 0;
+  // Target gravity direction (set by handleSensorFrame, chased by update loop)
+  private targetGravityRoll = 0;
+  private targetGravityPitch = 0;
 
   // --- Sprite Sheet animation system components ---
   private actionStateMachine: ActionStateMachine | null = null;
@@ -58,6 +74,7 @@ export class PetRuntime {
   private actionSequencePlayer: ActionSequencePlayer | null = null;
   private prevGrounded = false;
   private prevVelocityY = 0;
+  private prevVelocityX = 0;
 
   get eventBusInstance(): EventBus {
     return this.eventBus;
@@ -113,6 +130,15 @@ export class PetRuntime {
     this.burstQueue = [];
     this.petAngle = 0;
 
+    // Reset sensor filter and motion controller
+    this.sensorInputFilter.reset();
+    this.motionController.reset();
+    this.lastFilteredInput = null;
+    this.smoothedGravityRoll = 0;
+    this.smoothedGravityPitch = 0;
+    this.targetGravityRoll = 0;
+    this.targetGravityPitch = 0;
+
     // Initialize physics world with a four-sided viewport bounding box (top status-bar
     // margin + side margins; bottom = ground line).
     this.physicsWorld.initialize(CANVAS_LOGICAL_SIZE.width, CANVAS_LOGICAL_SIZE.height, CANVAS_LOGICAL_SIZE.height - 20);
@@ -142,7 +168,7 @@ export class PetRuntime {
     };
     this.physicsWorld.addObject(petObj);
 
-    // Setup collision handler for pet-food collision
+    // Setup collision handler for pet-food collision AND wall collision feedback
     this.physicsWorld.onCollision((event) => {
       let petObj: PhysicsObject | null = null;
       let foodObj: PhysicsObject | null = null;
@@ -157,6 +183,22 @@ export class PetRuntime {
 
       if (petObj && foodObj) {
         this.handleFoodCollision(foodObj.id);
+      }
+
+      // Inject collision feedback into MotionController (for pet-object collisions)
+      if (event.objectA.type === 'pet' || event.objectB.type === 'pet') {
+        const pet = event.objectA.type === 'pet' ? event.objectA : event.objectB;
+        const other = event.objectA.type === 'pet' ? event.objectB : event.objectA;
+        const dx = pet.position.x - other.position.x;
+        const dy = pet.position.y - other.position.y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        const nx = dist > 0 ? dx / dist : 0;
+        const ny = dist > 0 ? dy / dist : 1;
+        const relSpeed = Math.hypot(pet.velocity.x - other.velocity.x, pet.velocity.y - other.velocity.y);
+        const intensity = Math.min(1, relSpeed * 0.005);
+        if (intensity > 0.05) {
+          this.motionController.injectCollision(intensity, nx, ny);
+        }
       }
     });
 
@@ -280,11 +322,31 @@ export class PetRuntime {
     if (this.shakeActive) {
       const pet = this.physicsWorld.getObject(this.petPhysicsId);
       if (pet) {
+        // Smooth gravity direction transition (even during shake)
+        this.smoothGravityDirection(dtSec);
+
         this.stepShake(dtSec, pet);
         this.physicsWorld.update(dt);
         this.position.set(pet.position.x, pet.position.y);
         this.velocity.set(pet.velocity.x, pet.velocity.y);
         this.petAngle = pet.angle ?? 0;
+
+        // Update MotionController during shake
+        const shakeGd = this.physicsWorld.getGravityDirection();
+        const shakeSpeed = Math.hypot(pet.velocity.x, pet.velocity.y);
+        this.motionController.setPhysicsState({
+          angle: this.petAngle,
+          gravityX: shakeGd.x,
+          gravityY: shakeGd.y,
+          isGrounded: this.physicsWorld.isGrounded(this.petPhysicsId),
+          speed: shakeSpeed,
+          isShaking: true,
+        });
+        if (this.lastFilteredInput) {
+          this.motionController.setSensorInput(this.lastFilteredInput);
+        }
+        this.motionController.update(dtSec);
+
         this.animationController.update(dt);
         // Mood drops while being shaken — the longer/harder the shake, the angrier the pet gets.
         this.stats.mood -= 8 * dtSec;
@@ -297,6 +359,8 @@ export class PetRuntime {
     }
 
     // Update physics world (fixed timestep internally)
+    // Smooth gravity direction transition (chase target every frame)
+    this.smoothGravityDirection(dtSec);
     this.physicsWorld.update(dt);
 
     // Sync pet position from physics
@@ -386,6 +450,58 @@ export class PetRuntime {
     // Update action sequence player (drives loop-stage timing and sequence advancement)
     this.actionSequencePlayer?.update(dt);
 
+    // Update motion controller with current physics + sensor state
+    const gd = this.physicsWorld.getGravityDirection();
+    const petObjForMotion = this.physicsWorld.getObject(this.petPhysicsId);
+    const speedForMotion = petObjForMotion ? Math.hypot(petObjForMotion.velocity.x, petObjForMotion.velocity.y) : 0;
+
+    // Detect wall collisions for MotionController feedback
+    if (petObjForMotion) {
+      const vx = petObjForMotion.velocity.x;
+      const vy = petObjForMotion.velocity.y;
+      const bounds = this.physicsWorld.getBounds();
+      const halfW = petObjForMotion.hitW !== undefined ? petObjForMotion.hitW / 2 : (petObjForMotion.halfWidth ?? petObjForMotion.collisionRadius);
+      const halfH = petObjForMotion.hitH !== undefined ? petObjForMotion.hitH / 2 : (petObjForMotion.halfHeight ?? petObjForMotion.collisionRadius);
+
+      // Check each wall: if pet is at the boundary AND velocity reversed in that direction
+      // Left wall
+      if (petObjForMotion.position.x - halfW <= bounds.left + 1 && vx > 0 && this.prevVelocityX < 0) {
+        const intensity = Math.min(1, Math.abs(this.prevVelocityX) * 0.005);
+        if (intensity > 0.05) this.motionController.injectCollision(intensity, 1, 0);
+      }
+      // Right wall
+      if (petObjForMotion.position.x + halfW >= bounds.right - 1 && vx < 0 && this.prevVelocityX > 0) {
+        const intensity = Math.min(1, Math.abs(this.prevVelocityX) * 0.005);
+        if (intensity > 0.05) this.motionController.injectCollision(intensity, -1, 0);
+      }
+      // Bottom (ground)
+      if (petObjForMotion.position.y + halfH >= bounds.bottom - 1 && vy < 0 && this.prevVelocityY > 0) {
+        const intensity = Math.min(1, Math.abs(this.prevVelocityY) * 0.005);
+        if (intensity > 0.05) this.motionController.injectCollision(intensity, 0, -1);
+      }
+      // Top
+      if (petObjForMotion.position.y - halfH <= bounds.top + 1 && vy > 0 && this.prevVelocityY < 0) {
+        const intensity = Math.min(1, Math.abs(this.prevVelocityY) * 0.005);
+        if (intensity > 0.05) this.motionController.injectCollision(intensity, 0, 1);
+      }
+
+      this.prevVelocityX = vx;
+      this.prevVelocityY = vy;
+    }
+
+    this.motionController.setPhysicsState({
+      angle: this.petAngle,
+      gravityX: gd.x,
+      gravityY: gd.y,
+      isGrounded: this.physicsWorld.isGrounded(this.petPhysicsId),
+      speed: speedForMotion,
+      isShaking: this.shakeActive,
+    });
+    if (this.lastFilteredInput) {
+      this.motionController.setSensorInput(this.lastFilteredInput);
+    }
+    this.motionController.update(dtSec);
+
     // Update food states
     this.updateFoods(dt);
 
@@ -414,6 +530,18 @@ export class PetRuntime {
       petObj.velocity.x = this.velocity.x;
       petObj.velocity.y = this.velocity.y;
     }
+  }
+
+  /**
+   * Smooth gravity direction transition: chase targetGravityRoll/Pitch every frame
+   * using exponential smoothing. This ensures gravity direction continues to update
+   * even when no new sensor frames arrive (e.g. between handleSensorFrame calls).
+   */
+  private smoothGravityDirection(dtSec: number): void {
+    const alpha = Math.min(1, 8 * dtSec); // ~8/s response rate
+    this.smoothedGravityRoll += (this.targetGravityRoll - this.smoothedGravityRoll) * alpha;
+    this.smoothedGravityPitch += (this.targetGravityPitch - this.smoothedGravityPitch) * alpha;
+    this.physicsWorld.setGravityDirection(this.smoothedGravityRoll, this.smoothedGravityPitch);
   }
 
   /**
@@ -667,14 +795,22 @@ export class PetRuntime {
   handleSensorFrame(frame: SensorFrame): void {
     if (!this.initialized || this.paused) return;
 
-    // Process through gesture recognizer
+    // Process through sensor input filter FIRST (dead-zone, smoothing, rate-limit)
+    const filtered = this.sensorInputFilter.process(frame);
+    this.lastFilteredInput = filtered;
+
+    // Process through gesture recognizer (uses raw frame for gesture detection)
     const gesture = this.gestureRecognizer.processFrame(frame);
     if (gesture) {
       this.eventBus.emit('gesture', gesture);
     }
 
-    // Apply tilt to physics world
-    this.physicsWorld.setGravityDirection(frame.roll, frame.pitch);
+    // Apply FILTERED tilt as TARGET gravity direction AND set immediately for instant response
+    this.targetGravityRoll = filtered.roll;
+    this.targetGravityPitch = filtered.pitch;
+    this.smoothedGravityRoll = filtered.roll;
+    this.smoothedGravityPitch = filtered.pitch;
+    this.physicsWorld.setGravityDirection(filtered.roll, filtered.pitch);
 
     // Translate tilt into locomotion intent so "tilt → slide" works continuously:
     //   - If meaningfully tilted (but NOT near-sideways) and the pet is in a free state,
@@ -1210,6 +1346,7 @@ export class PetRuntime {
       stats: this.stats.toSnapshot(),
       personality: this.personality.toSnapshot(),
       angle: this.petAngle,
+      motionParams: this.motionController.getParams(),
       lastUpdateTime: this.lastUpdateTime,
     };
   }
@@ -1243,6 +1380,10 @@ export class PetRuntime {
     this.actionSequencePlayer = null;
     this.prevGrounded = false;
     this.prevVelocityY = 0;
+    this.prevVelocityX = 0;
+    this.sensorInputFilter.reset();
+    this.motionController.reset();
+    this.lastFilteredInput = null;
     this.initialized = false;
   }
 }

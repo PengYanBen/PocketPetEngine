@@ -1,5 +1,5 @@
 import { CANVAS_LOGICAL_SIZE } from '@pocket-pet/shared';
-import type { PetState, FoodObject, Size } from '@pocket-pet/shared';
+import type { PetState, FoodObject, Size, MotionParams } from '@pocket-pet/shared';
 import type { AnimationController } from '@pocket-pet/core';
 
 export class CanvasRenderer {
@@ -215,7 +215,7 @@ export class CanvasRenderer {
       return;
     }
 
-    // loadStatus === 'ready' — draw the animated pet
+    // loadStatus === 'ready' — draw the animated pet with procedural deformation
     const slice = this.animationController.getFrameSlice();
     const anchor = this.animationController.getAnchor();
 
@@ -223,21 +223,71 @@ export class CanvasRenderer {
       const ax = (anchor?.x ?? 32) * (this.petRenderSize / 64);
       const ay = (anchor?.y ?? 32) * (this.petRenderSize / 64);
       const sz = this.petRenderSize;
-      const angle = state.angle ?? 0;
-      if (angle !== 0) {
+      const mp = state.motionParams;
+
+      ctx.save();
+
+      // 1. Translate to pet position + recoil offset
+      const posX = state.position.x + (mp?.recoilX ?? 0);
+      const posY = state.position.y + (mp?.recoilY ?? 0);
+      ctx.translate(posX, posY);
+
+      // 2. Apply body rotation (physics tumble + visual tilt)
+      const physicsAngle = state.angle ?? 0;
+      const bodyTilt = mp?.bodyTilt ?? 0;
+      const bodyRotation = mp?.bodyRotation ?? 0;
+      // When shaking, use bodyRotation (follows physics angle); otherwise use physicsAngle + bodyTilt
+      const totalRotation = (mp?.wobble ?? 0) > 0.01
+        ? bodyRotation + bodyTilt
+        : physicsAngle + bodyTilt;
+      if (totalRotation !== 0) {
+        ctx.rotate(totalRotation);
+      }
+
+      // 3. Apply wobble oscillation (shake-induced swaying)
+      const wobble = mp?.wobble ?? 0;
+      const wobblePhase = mp?.wobblePhase ?? 0;
+      if (wobble > 0.01) {
+        const wobbleOffsetX = Math.sin(wobblePhase) * wobble * 4;
+        const wobbleOffsetY = Math.cos(wobblePhase * 1.3) * wobble * 2;
+        ctx.translate(wobbleOffsetX, wobbleOffsetY);
+      }
+
+      // 4. Apply squash/stretch deformation
+      const squashY = mp?.squashY ?? 1;
+      const squashX = mp?.squashX ?? 1;
+      const stretchY = mp?.stretchY ?? 1;
+      const stretchX = mp?.stretchX ?? 1;
+      // Combine squash and stretch: they are complementary
+      const scaleY = squashY * stretchY;
+      const scaleX = squashX * stretchX;
+      if (scaleX !== 1 || scaleY !== 1) {
+        ctx.scale(scaleX, scaleY);
+      }
+
+      // 5. Draw the sprite frame centered on the anchor point
+      ctx.drawImage(
+        slice.image, slice.sx, slice.sy, slice.sw, slice.sh,
+        -ax, -ay, sz, sz,
+      );
+
+      ctx.restore();
+
+      // 6. Draw head offset overlay (delayed follow effect)
+      // The head offset creates a subtle "lag" effect where the head trails behind the body
+      // We achieve this by drawing a slightly offset, semi-transparent copy of the current frame
+      const headOffsetX = mp?.headOffsetX ?? 0;
+      const headOffsetY = mp?.headOffsetY ?? 0;
+      if (Math.abs(headOffsetX) > 0.5 || Math.abs(headOffsetY) > 0.5) {
         ctx.save();
-        ctx.translate(state.position.x, state.position.y);
-        ctx.rotate(angle);
+        ctx.globalAlpha = 0.3;
+        ctx.translate(state.position.x + headOffsetX, state.position.y + headOffsetY);
+        if (totalRotation !== 0) ctx.rotate(totalRotation);
         ctx.drawImage(
           slice.image, slice.sx, slice.sy, slice.sw, slice.sh,
-          -ax, -ay, sz, sz,
+          -ax, -ay - sz * 0.2, sz * 0.6, sz * 0.6,
         );
         ctx.restore();
-      } else {
-        ctx.drawImage(
-          slice.image, slice.sx, slice.sy, slice.sw, slice.sh,
-          state.position.x - ax, state.position.y - ay, sz, sz,
-        );
       }
     } else {
       // Frame image not yet decoded — show a subtle loading dot
