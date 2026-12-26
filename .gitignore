@@ -12,4 +12,5 @@ Thumbs.db
 test-results/
 playwright-report/
 apps/studio/public/pets/
+apps/studio/public/spriteSheet/
 pixellab-openapi.json

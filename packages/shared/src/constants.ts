@@ -80,3 +80,13 @@ export const ROLL_ANGULAR_VELOCITY_MAX = 15;  // rad/s — hard cap to prevent r
 // Rolling friction (per-frame velocity retention) — higher than SLIDE's 0.95 means less
 // friction, so the pet rolls faster than it slides (rolling friction < sliding friction).
 export const ROLL_FRICTION = 0.96;
+
+// === Sprite Sheet Specification ===
+export const SPRITE_SHEET_SPEC = {
+  frameSize: { width: 128, height: 128 },
+  framesPerSheet: 8,
+  grid: { columns: 4, rows: 2 },
+  sheetSize: { width: 512, height: 256 },
+  format: 'RGBA PNG',
+  transparentBackground: true,
+} as const;

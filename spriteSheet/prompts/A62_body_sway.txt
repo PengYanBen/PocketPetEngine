@@ -1,0 +1,43 @@
+Create a production-ready 2D animated sprite sheet of the exact
+same Pikachu character shown in the supplied master reference.
+
+ACTION: 左右摇摆身体 (A62_body_sway)
+
+ACTION DESCRIPTION:
+Pikachu swaying its body left and right playfully
+
+ANIMATION SEQUENCE:
+Frame 1: Standing, beginning to sway left, playful expression
+Frame 2: Full left sway, body tilted, arms swinging
+Frame 3: Returning to center from left sway
+Frame 4: Swaying to the right, body tilting
+Frame 5: Full right sway, arms swinging other way
+Frame 6: Returning to center from right sway
+Frame 7: Beginning left sway again
+Frame 8: Full playful sway cycle, back to frame 1
+
+CHARACTER CONSISTENCY:
+Preserve the exact same character proportions, face, eyes,
+cheeks, ears, tail, colors and silhouette in every frame.
+
+STYLE:
+High-quality polished 2D cartoon game character.
+Clean outlines, appealing expressions, smooth animation,
+consistent anatomy and professional game sprite artwork.
+
+LAYOUT:
+4 columns x 2 rows.
+8 equally sized frames.
+Transparent RGBA background.
+Each frame contains one complete character.
+Fixed camera, fixed scale and consistent ground baseline.
+Read frames from left to right, top to bottom.
+
+Do not add text, labels, borders, watermarks,
+background scenery or additional characters.
+
+NEGATIVE:
+No character redesign, no proportion changes, no extra limbs,
+no duplicated body parts, no inconsistent colors,
+no cropped ears, no cropped tail, no frame overlap,
+no perspective changes, no camera movement.

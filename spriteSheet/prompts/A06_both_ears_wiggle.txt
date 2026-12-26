@@ -1,0 +1,43 @@
+Create a production-ready 2D animated sprite sheet of the exact
+same Pikachu character shown in the supplied master reference.
+
+ACTION: 双耳同时摆动 (A06_both_ears_wiggle)
+
+ACTION DESCRIPTION:
+Pikachu wiggling both ears simultaneously
+
+ANIMATION SEQUENCE:
+Frame 1: Standing relaxed, both ears at neutral
+Frame 2: Both ears beginning to tilt outward simultaneously
+Frame 3: Both ears at maximum outward tilt
+Frame 4: Both ears returning toward neutral
+Frame 5: Both ears passing neutral, tilting inward
+Frame 6: Both ears at maximum inward tilt
+Frame 7: Both ears returning to neutral from inward
+Frame 8: Both ears back at neutral, matching frame 1
+
+CHARACTER CONSISTENCY:
+Preserve the exact same character proportions, face, eyes,
+cheeks, ears, tail, colors and silhouette in every frame.
+
+STYLE:
+High-quality polished 2D cartoon game character.
+Clean outlines, appealing expressions, smooth animation,
+consistent anatomy and professional game sprite artwork.
+
+LAYOUT:
+4 columns x 2 rows.
+8 equally sized frames.
+Transparent RGBA background.
+Each frame contains one complete character.
+Fixed camera, fixed scale and consistent ground baseline.
+Read frames from left to right, top to bottom.
+
+Do not add text, labels, borders, watermarks,
+background scenery or additional characters.
+
+NEGATIVE:
+No character redesign, no proportion changes, no extra limbs,
+no duplicated body parts, no inconsistent colors,
+no cropped ears, no cropped tail, no frame overlap,
+no perspective changes, no camera movement.

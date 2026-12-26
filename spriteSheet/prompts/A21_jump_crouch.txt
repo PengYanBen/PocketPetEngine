@@ -1,0 +1,43 @@
+Create a production-ready 2D animated sprite sheet of the exact
+same Pikachu character shown in the supplied master reference.
+
+ACTION: 跳跃前蓄力 (A21_jump_crouch)
+
+ACTION DESCRIPTION:
+Pikachu crouching down to prepare for a jump
+
+ANIMATION SEQUENCE:
+Frame 1: Standing upright, preparing to jump
+Frame 2: Beginning to crouch, knees bending, body lowering
+Frame 3: Deeper crouch, body compressed, arms back
+Frame 4: Full crouch, body at lowest point, muscles tensed
+Frame 5: Beginning to spring upward, legs extending
+Frame 6: Legs fully extending, body launching upward
+Frame 7: Rising rapidly, body stretching upward
+Frame 8: At peak pre-jump extension, transitioning to airborne
+
+CHARACTER CONSISTENCY:
+Preserve the exact same character proportions, face, eyes,
+cheeks, ears, tail, colors and silhouette in every frame.
+
+STYLE:
+High-quality polished 2D cartoon game character.
+Clean outlines, appealing expressions, smooth animation,
+consistent anatomy and professional game sprite artwork.
+
+LAYOUT:
+4 columns x 2 rows.
+8 equally sized frames.
+Transparent RGBA background.
+Each frame contains one complete character.
+Fixed camera, fixed scale and consistent ground baseline.
+Read frames from left to right, top to bottom.
+
+Do not add text, labels, borders, watermarks,
+background scenery or additional characters.
+
+NEGATIVE:
+No character redesign, no proportion changes, no extra limbs,
+no duplicated body parts, no inconsistent colors,
+no cropped ears, no cropped tail, no frame overlap,
+no perspective changes, no camera movement.

@@ -42,6 +42,9 @@ export function Toolbar({ petName, paused, fps, onTogglePause, onReset, onFeed, 
         <button className="toolbar-btn" onClick={onReset} title="重置">
           ↻ Reset
         </button>
+        <a href="/gallery" className="toolbar-btn" title="Animation Gallery">
+          🎬 Gallery
+        </a>
         <button
           className="toolbar-btn"
           onClick={() => setShowSettings(s => !s)}

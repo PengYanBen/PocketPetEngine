@@ -1,0 +1,43 @@
+Create a production-ready 2D animated sprite sheet of the exact
+same Pikachu character shown in the supplied master reference.
+
+ACTION: 开心进食 (A44_happy_eating)
+
+ACTION DESCRIPTION:
+Pikachu eating happily with joyful expression
+
+ANIMATION SEQUENCE:
+Frame 1: Sitting, taking a bite of food, happy expression
+Frame 2: Chewing with joy, cheeks full, eyes happy
+Frame 3: Swallowing, satisfied expression
+Frame 4: Taking another bite, eager and happy
+Frame 5: Chewing again, enjoying the food
+Frame 6: Swallowing, content and pleased
+Frame 7: Taking next bite, still happy
+Frame 8: Chewing, back to frame 1 state
+
+CHARACTER CONSISTENCY:
+Preserve the exact same character proportions, face, eyes,
+cheeks, ears, tail, colors and silhouette in every frame.
+
+STYLE:
+High-quality polished 2D cartoon game character.
+Clean outlines, appealing expressions, smooth animation,
+consistent anatomy and professional game sprite artwork.
+
+LAYOUT:
+4 columns x 2 rows.
+8 equally sized frames.
+Transparent RGBA background.
+Each frame contains one complete character.
+Fixed camera, fixed scale and consistent ground baseline.
+Read frames from left to right, top to bottom.
+
+Do not add text, labels, borders, watermarks,
+background scenery or additional characters.
+
+NEGATIVE:
+No character redesign, no proportion changes, no extra limbs,
+no duplicated body parts, no inconsistent colors,
+no cropped ears, no cropped tail, no frame overlap,
+no perspective changes, no camera movement.

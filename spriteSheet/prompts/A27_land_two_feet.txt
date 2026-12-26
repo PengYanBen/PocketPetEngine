@@ -1,0 +1,43 @@
+Create a production-ready 2D animated sprite sheet of the exact
+same Pikachu character shown in the supplied master reference.
+
+ACTION: 双脚落地 (A27_land_two_feet)
+
+ACTION DESCRIPTION:
+Pikachu landing on both feet after a jump
+
+ANIMATION SEQUENCE:
+Frame 1: Just above ground, feet extending downward
+Frame 2: Feet touching ground, impact beginning, knees bending
+Frame 3: Full impact, knees deeply bent, body compressed
+Frame 4: Absorbing shock, knees at maximum bend
+Frame 5: Beginning to recover, knees extending from deep bend
+Frame 6: Knees nearly straight, body rising back up
+Frame 7: Body nearly upright, posture stabilizing
+Frame 8: Standing upright, landing complete, stable
+
+CHARACTER CONSISTENCY:
+Preserve the exact same character proportions, face, eyes,
+cheeks, ears, tail, colors and silhouette in every frame.
+
+STYLE:
+High-quality polished 2D cartoon game character.
+Clean outlines, appealing expressions, smooth animation,
+consistent anatomy and professional game sprite artwork.
+
+LAYOUT:
+4 columns x 2 rows.
+8 equally sized frames.
+Transparent RGBA background.
+Each frame contains one complete character.
+Fixed camera, fixed scale and consistent ground baseline.
+Read frames from left to right, top to bottom.
+
+Do not add text, labels, borders, watermarks,
+background scenery or additional characters.
+
+NEGATIVE:
+No character redesign, no proportion changes, no extra limbs,
+no duplicated body parts, no inconsistent colors,
+no cropped ears, no cropped tail, no frame overlap,
+no perspective changes, no camera movement.

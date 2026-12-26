@@ -1,0 +1,43 @@
+Create a production-ready 2D animated sprite sheet of the exact
+same Pikachu character shown in the supplied master reference.
+
+ACTION: 害羞低头 (A38_shy_look_down)
+
+ACTION DESCRIPTION:
+Pikachu shy, looking down with embarrassment
+
+ANIMATION SEQUENCE:
+Frame 1: Standing, becoming shy, head beginning to lower
+Frame 2: Head lowering, eyes averting, cheeks blushing
+Frame 3: Full shy pose, head down, eyes to side, body turning
+Frame 4: Shy pose continuing, one foot scratching ground nervously
+Frame 5: Still shy, peeking up briefly then looking down again
+Frame 6: Beginning to overcome shyness, head rising slightly
+Frame 7: Nearly recovered, head mostly up, blush fading
+Frame 8: Standing neutral, shyness resolved
+
+CHARACTER CONSISTENCY:
+Preserve the exact same character proportions, face, eyes,
+cheeks, ears, tail, colors and silhouette in every frame.
+
+STYLE:
+High-quality polished 2D cartoon game character.
+Clean outlines, appealing expressions, smooth animation,
+consistent anatomy and professional game sprite artwork.
+
+LAYOUT:
+4 columns x 2 rows.
+8 equally sized frames.
+Transparent RGBA background.
+Each frame contains one complete character.
+Fixed camera, fixed scale and consistent ground baseline.
+Read frames from left to right, top to bottom.
+
+Do not add text, labels, borders, watermarks,
+background scenery or additional characters.
+
+NEGATIVE:
+No character redesign, no proportion changes, no extra limbs,
+no duplicated body parts, no inconsistent colors,
+no cropped ears, no cropped tail, no frame overlap,
+no perspective changes, no camera movement.

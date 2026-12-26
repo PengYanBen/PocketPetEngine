@@ -1,0 +1,43 @@
+Create a production-ready 2D animated sprite sheet of the exact
+same Pikachu character shown in the supplied master reference.
+
+ACTION: 回到自然待机状态 (A100_return_to_idle)
+
+ACTION DESCRIPTION:
+Pikachu returning to its natural idle state from any action
+
+ANIMATION SEQUENCE:
+Frame 1: Standing, transitioning from previous action, calming down
+Frame 2: Body settling, breathing normalizing
+Frame 3: Posture adjusting to neutral standing
+Frame 4: Ears settling to neutral position
+Frame 5: Tail settling to neutral position
+Frame 6: Expression normalizing to calm
+Frame 7: Body fully relaxed, nearly idle
+Frame 8: Standing in natural idle pose, fully at rest
+
+CHARACTER CONSISTENCY:
+Preserve the exact same character proportions, face, eyes,
+cheeks, ears, tail, colors and silhouette in every frame.
+
+STYLE:
+High-quality polished 2D cartoon game character.
+Clean outlines, appealing expressions, smooth animation,
+consistent anatomy and professional game sprite artwork.
+
+LAYOUT:
+4 columns x 2 rows.
+8 equally sized frames.
+Transparent RGBA background.
+Each frame contains one complete character.
+Fixed camera, fixed scale and consistent ground baseline.
+Read frames from left to right, top to bottom.
+
+Do not add text, labels, borders, watermarks,
+background scenery or additional characters.
+
+NEGATIVE:
+No character redesign, no proportion changes, no extra limbs,
+no duplicated body parts, no inconsistent colors,
+no cropped ears, no cropped tail, no frame overlap,
+no perspective changes, no camera movement.

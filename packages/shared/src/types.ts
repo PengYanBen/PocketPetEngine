@@ -195,6 +195,136 @@ export interface FoodObject {
 // Animation loading status
 export type AnimationLoadStatus = 'idle' | 'loading' | 'ready' | 'error';
 
+// === Sprite Sheet Animation System Types ===
+
+// Animation category — matches the 13 categories in actions.json
+export type AnimationCategory =
+  | 'idle' | 'movement' | 'jump' | 'emotion' | 'eating'
+  | 'rest' | 'interaction' | 'play' | 'grooming' | 'sleep'
+  | 'reaction' | 'electric' | 'special';
+
+// Animation play type — loop or once
+export type AnimationPlayType = 'loop' | 'once';
+
+// ActionState — 14 logical action states for state machine
+export enum ActionState {
+  IDLE = 'IDLE',
+  WALK = 'WALK',
+  RUN = 'RUN',
+  JUMP_PREPARE = 'JUMP_PREPARE',
+  JUMP = 'JUMP',
+  AIRBORNE = 'AIRBORNE',
+  FALL = 'FALL',
+  LAND = 'LAND',
+  RECOVER = 'RECOVER',
+  SLEEP = 'SLEEP',
+  EAT = 'EAT',
+  HAPPY = 'HAPPY',
+  SCARED = 'SCARED',
+  INTERACT = 'INTERACT',
+}
+
+// ActionPriority — 6-level priority system for action transitions
+export enum ActionPriority {
+  CRITICAL = 100,    // SCARED — can interrupt anything
+  INTERACTIVE = 80,  // INTERACT, HAPPY — can interrupt loops
+  ONCE_CHAIN = 60,   // Jump chain, EAT — only CRITICAL can interrupt
+  LOOP_HIGH = 40,    // RUN
+  LOOP_MID = 30,     // WALK
+  LOOP_LOW = 20,     // IDLE, SLEEP
+}
+
+// AnimationAsset — unified description of a Sprite Sheet animation asset
+export interface AnimationAsset {
+  id: string;              // "A01"~"A100"
+  name: string;            // "idle_breathing"
+  category: AnimationCategory;
+  type: AnimationPlayType; // "loop" | "once"
+  frameCount: number;      // 8
+  columns: number;         // 4
+  rows: number;            // 2
+  frameWidth: number;      // 128
+  frameHeight: number;     // 128
+  fps: number;             // default 12
+  loop: boolean;           // type === "loop"
+  imagePath: string;       // "spriteSheet/sheets/A01_idle_breathing.png"
+  anchorX?: number;        // default 32
+  anchorY?: number;        // default 32
+}
+
+// FrameCoord — source coordinates for slicing a frame from a Sprite Sheet
+export interface FrameCoord {
+  sx: number;
+  sy: number;
+  sw: number;
+  sh: number;
+}
+
+// FrameSlice — the actual image + coordinates for rendering a frame
+export interface FrameSlice {
+  image: HTMLImageElement;
+  sx: number;
+  sy: number;
+  sw: number;
+  sh: number;
+}
+
+// AssetLoadStatus — tracks loading state of each animation asset
+export type AssetLoadStatus = 'pending' | 'loading' | 'ready' | 'failed';
+
+// LoadedSpriteSheet — a loaded Sprite Sheet with frame coordinate mapping
+export interface LoadedSpriteSheet {
+  image: HTMLImageElement;
+  columns: number;
+  rows: number;
+  frameWidth: number;
+  frameHeight: number;
+  frameCount: number;
+  getFrameCoords(frameIndex: number): FrameCoord;
+}
+
+// SpriteSheetSpec — constant specification for Sprite Sheet format
+export interface SpriteSheetSpec {
+  frameSize: Size;
+  framesPerSheet: number;
+  grid: { columns: number; rows: number };
+  sheetSize: Size;
+  format: string;
+  transparentBackground: boolean;
+}
+
+// ActionsManifest — the format of spriteSheet/manifests/actions.json
+export interface ActionsManifest {
+  character: { name: string; masterSprite: string; size: Size; format: string };
+  spriteSheetSpec: SpriteSheetSpec;
+  actions: ManifestAction[];
+}
+
+export interface ManifestAction {
+  id: string;
+  name: string;
+  status: string;
+  sheet?: string;
+  framesDir?: string;
+  category: AnimationCategory;
+  promptFile?: string;
+}
+
+// ActionStateMapping — maps an ActionState to candidate AnimationAssets with fallback
+export interface ActionStateMapping {
+  primaryAssetIds: string[];
+  fallbackCategory?: AnimationCategory;
+  fallbackState?: ActionState;
+}
+
+// PhysicsSyncEvent — event for physics → animation synchronization
+export interface PhysicsSyncEvent {
+  type: 'grounded' | 'airborne' | 'falling' | 'velocity_reversed';
+  isGrounded: boolean;
+  velocityY: number;
+  timestamp: number;
+}
+
 // Animation manifest (loaded from /pets/{petId}/animations/manifest.json)
 export interface AnimationManifest {
   animations: AnimationDefinition[];

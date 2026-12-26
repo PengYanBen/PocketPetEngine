@@ -1,0 +1,43 @@
+Create a production-ready 2D animated sprite sheet of the exact
+same Pikachu character shown in the supplied master reference.
+
+ACTION: 非常兴奋 (A32_very_excited)
+
+ACTION DESCRIPTION:
+Pikachu very excited, jumping with joy
+
+ANIMATION SEQUENCE:
+Frame 1: Standing, suddenly becoming excited, eyes widening
+Frame 2: Excitement building, body bouncing, arms up
+Frame 3: Full excitement, jumping up, cheeks sparking
+Frame 4: At peak excitement jump, body airborne with joy
+Frame 5: Landing from excitement jump, still buzzing
+Frame 6: Bouncing again, tail wagging furiously
+Frame 7: Excitement beginning to settle
+Frame 8: Standing, still happy but calming down
+
+CHARACTER CONSISTENCY:
+Preserve the exact same character proportions, face, eyes,
+cheeks, ears, tail, colors and silhouette in every frame.
+
+STYLE:
+High-quality polished 2D cartoon game character.
+Clean outlines, appealing expressions, smooth animation,
+consistent anatomy and professional game sprite artwork.
+
+LAYOUT:
+4 columns x 2 rows.
+8 equally sized frames.
+Transparent RGBA background.
+Each frame contains one complete character.
+Fixed camera, fixed scale and consistent ground baseline.
+Read frames from left to right, top to bottom.
+
+Do not add text, labels, borders, watermarks,
+background scenery or additional characters.
+
+NEGATIVE:
+No character redesign, no proportion changes, no extra limbs,
+no duplicated body parts, no inconsistent colors,
+no cropped ears, no cropped tail, no frame overlap,
+no perspective changes, no camera movement.

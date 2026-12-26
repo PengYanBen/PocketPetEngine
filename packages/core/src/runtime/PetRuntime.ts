@@ -1,5 +1,5 @@
-import { PetBehavior, InteractionType, CANVAS_LOGICAL_SIZE, DEFAULT_STATS, DEFAULT_PERSONALITY, MAX_FRAME_DELTA_MS, PET_VIEWPORT_BOUNDS, PET_PHYSICS_DEFAULTS, ROLL_THRESHOLD, ROLL_ANGULAR_VELOCITY_BASE, ROLL_ANGULAR_VELOCITY_MAX, ROLL_FRICTION } from '@pocket-pet/shared';
-import type { PetState, PetStats as IPetStats, PetPersonality as IPetPersonality, SensorFrame, GestureEvent, FoodObject, PhysicsObject, AnimationDefinition, AnimationManifest } from '@pocket-pet/shared';
+import { PetBehavior, InteractionType, CANVAS_LOGICAL_SIZE, DEFAULT_STATS, DEFAULT_PERSONALITY, MAX_FRAME_DELTA_MS, PET_VIEWPORT_BOUNDS, PET_PHYSICS_DEFAULTS, ROLL_THRESHOLD, ROLL_ANGULAR_VELOCITY_BASE, ROLL_ANGULAR_VELOCITY_MAX, ROLL_FRICTION, ActionState } from '@pocket-pet/shared';
+import type { PetState, PetStats as IPetStats, PetPersonality as IPetPersonality, SensorFrame, GestureEvent, FoodObject, PhysicsObject, AnimationDefinition, AnimationManifest, ActionsManifest, PhysicsSyncEvent } from '@pocket-pet/shared';
 import { Vector2 } from '../physics/Vector2';
 import { EventBus } from '../events/EventBus';
 import { PetStats } from '../stats/PetStats';
@@ -7,6 +7,9 @@ import { PetPersonality } from '../personality/PetPersonality';
 import { FSM } from '../fsm/FSM';
 import { PhysicsWorld } from '../physics/PhysicsWorld';
 import { AnimationController } from '../animation/AnimationController';
+import { ActionStateMachine } from '../animation/ActionStateMachine';
+import { ActionStateMapper } from '../animation/ActionStateMapper';
+import { PhysicsAnimationSync } from '../animation/PhysicsAnimationSync';
 import { GestureRecognizer } from '../gesture/GestureRecognizer';
 import { BehaviorSystem } from '../behavior/BehaviorSystem';
 import { ACTION_PHYSICS_PRESETS, resolvePresetKey } from '../physics/ActionPhysicsPresets';
@@ -44,6 +47,13 @@ export class PetRuntime {
   private petAngle = 0;
   // Unified sensor entry shared by the device controller and (future) hardware MPU6050.
   private bridge = new PetBridge();
+
+  // --- Sprite Sheet animation system components ---
+  private actionStateMachine: ActionStateMachine | null = null;
+  private actionStateMapper: ActionStateMapper | null = null;
+  private physicsAnimationSync: PhysicsAnimationSync | null = null;
+  private prevGrounded = false;
+  private prevVelocityY = 0;
 
   get eventBusInstance(): EventBus {
     return this.eventBus;
@@ -175,6 +185,15 @@ export class PetRuntime {
       this.handleInteractionInternal(data as { type: InteractionType; position?: Vector2 });
     });
 
+    // Create Sprite Sheet animation system components
+    const registry = this.animationController.getRegistry();
+    const player = this.animationController.getPlayer();
+    this.actionStateMapper = new ActionStateMapper(registry);
+    this.actionStateMachine = new ActionStateMachine(player, this.actionStateMapper);
+    this.actionStateMachine.setErrorLog(this.errorLog);
+    this.physicsAnimationSync = new PhysicsAnimationSync();
+    this.physicsAnimationSync.initialize(this.eventBus, this.actionStateMachine);
+
     // If animations are already loaded (e.g. after reset), sync to current behavior
     if (this.animationController.getLoadStatus() === 'ready') {
       this.syncAnimationToBehavior(this.fsm.currentState as PetBehavior);
@@ -185,39 +204,39 @@ export class PetRuntime {
   }
 
   /**
-   * Load animation manifest and all frame images from the server.
-   * Fetches /pets/{petId}/animations/manifest.json, then loads each
-   * animation's frames as HTMLImageElement, verifying naturalWidth > 0.
+   * Load Sprite Sheet animations from the actions manifest.
+   * Fetches /spriteSheet/manifests/actions.json, parses it into
+   * AnimationAsset[], and loads all Sprite Sheet PNG images.
    */
   async loadPetAnimations(petId: string): Promise<void> {
-    this.errorLog.info('PetRuntime', `Loading animations for pet: ${petId}`);
+    this.errorLog.info('PetRuntime', `Loading Sprite Sheet animations for pet: ${petId}`);
 
-    const manifestUrl = `/pets/${petId}/animations/manifest.json`;
-    let manifest: AnimationManifest;
+    const manifestUrl = `/spriteSheet/manifests/actions.json`;
+    let manifest: ActionsManifest;
 
     try {
       const response = await fetch(manifestUrl);
       if (!response.ok) {
         throw new Error(`HTTP ${response.status} ${response.statusText}`);
       }
-      manifest = (await response.json()) as AnimationManifest;
+      manifest = (await response.json()) as ActionsManifest;
     } catch (err) {
       const msg = `Failed to fetch manifest from ${manifestUrl}: ${err instanceof Error ? err.message : String(err)}`;
       this.errorLog.error('PetRuntime', msg);
       throw new Error(msg);
     }
 
-    if (!manifest.animations || !Array.isArray(manifest.animations)) {
-      const msg = `Manifest at ${manifestUrl} has no animations array`;
+    if (!manifest.actions || !Array.isArray(manifest.actions)) {
+      const msg = `Manifest at ${manifestUrl} has no actions array`;
       this.errorLog.error('PetRuntime', msg);
       throw new Error(msg);
     }
 
-    await this.animationController.loadAnimations(manifest.animations);
+    await this.animationController.loadFromManifest(manifest);
 
     const status = this.animationController.getLoadStatus();
     if (status === 'ready') {
-      this.errorLog.info('PetRuntime', `Animations loaded successfully (${manifest.animations.length} animations)`);
+      this.errorLog.info('PetRuntime', `Sprite Sheet animations loaded successfully (${manifest.actions.length} actions)`);
       // Sync current behavior to the newly loaded animations
       this.syncAnimationToBehavior(this.fsm.currentState as PetBehavior);
     } else if (status === 'error') {
@@ -341,6 +360,11 @@ export class PetRuntime {
     this.behaviorSystem.update(dt, context);
     this.syncVelocityToPhysics();
 
+    // Emit physics state change events for animation synchronization.
+    // Physics → animation is one-way: the animation system reacts to these
+    // events but never modifies physics state.
+    this.emitPhysicsSyncEvents();
+
     // Update animation controller
     this.animationController.update(dt);
 
@@ -372,6 +396,65 @@ export class PetRuntime {
       petObj.velocity.x = this.velocity.x;
       petObj.velocity.y = this.velocity.y;
     }
+  }
+
+  /**
+   * Emit physics state change events for the animation system to react to.
+   * Events: physics:grounded, physics:airborne, physics:falling, physics:velocity_reversed.
+   * Only emitted when state actually changes (edge-triggered, not level-triggered).
+   */
+  private emitPhysicsSyncEvents(): void {
+    const isGrounded = this.physicsWorld.isGrounded(this.petPhysicsId);
+    const petObj = this.physicsWorld.getObject(this.petPhysicsId);
+    const velocityY = petObj?.velocity.y ?? 0;
+    const now = performance.now();
+
+    // Grounded → Airborne transition
+    if (this.prevGrounded && !isGrounded) {
+      const event: PhysicsSyncEvent = {
+        type: 'airborne',
+        isGrounded: false,
+        velocityY,
+        timestamp: now,
+      };
+      this.eventBus.emit('physics:airborne', event);
+    }
+
+    // Airborne → Grounded transition (landing)
+    if (!this.prevGrounded && isGrounded) {
+      const event: PhysicsSyncEvent = {
+        type: 'grounded',
+        isGrounded: true,
+        velocityY,
+        timestamp: now,
+      };
+      this.eventBus.emit('physics:grounded', event);
+    }
+
+    // Velocity reversed (going up → going down) while airborne
+    if (!isGrounded && this.prevVelocityY < 0 && velocityY >= 0) {
+      const event: PhysicsSyncEvent = {
+        type: 'velocity_reversed',
+        isGrounded: false,
+        velocityY,
+        timestamp: now,
+      };
+      this.eventBus.emit('physics:velocity_reversed', event);
+    }
+
+    // Falling (positive velocity while airborne)
+    if (!isGrounded && velocityY > 0 && this.prevVelocityY <= 0) {
+      const event: PhysicsSyncEvent = {
+        type: 'falling',
+        isGrounded: false,
+        velocityY,
+        timestamp: now,
+      };
+      this.eventBus.emit('physics:falling', event);
+    }
+
+    this.prevGrounded = isGrounded;
+    this.prevVelocityY = velocityY;
   }
 
   /**
@@ -837,8 +920,53 @@ export class PetRuntime {
     }
   }
 
+  /**
+   * Sync animation to the current behavior via the ActionStateMachine.
+   *
+   * Behaviors with a corresponding ActionState (IDLE, WALK, RUN, JUMP, EAT,
+   * SLEEP, SCARED, HAPPY, PETTED) are routed through the ActionStateMachine's
+   * priority-aware requestAction(). Behaviors without a corresponding
+   * ActionState (DIZZY, ANGRY, SLIDE, ROLL, LOOK_AROUND, CHASE_FOOD) are
+   * played directly via the AnimationPlayer using a fallback asset mapping.
+   */
   private syncAnimationToBehavior(behavior: PetBehavior): void {
-    const animationMap: Record<PetBehavior, string> = {
+    // PetBehavior → ActionState mapping (priority-aware transitions)
+    const behaviorToActionState: Partial<Record<PetBehavior, ActionState>> = {
+      IDLE: ActionState.IDLE,
+      WALK: ActionState.WALK,
+      RUN: ActionState.RUN,
+      JUMP: ActionState.JUMP,
+      EAT: ActionState.EAT,
+      SLEEP: ActionState.SLEEP,
+      SCARED: ActionState.SCARED,
+      HAPPY: ActionState.HAPPY,
+      PETTED: ActionState.INTERACT,
+    };
+
+    // PetBehavior → assetId mapping (for behaviors without ActionState)
+    const behaviorToAssetId: Partial<Record<PetBehavior, string>> = {
+      DIZZY: 'A96',         // after_shock_wobble
+      ANGRY: 'A35',         // angry_stomp
+      SLIDE_LEFT: 'A13',    // normal_walk (no dedicated slide animation)
+      SLIDE_RIGHT: 'A13',   // normal_walk
+      ROLL_LEFT: 'A66',     // happy_roll (no dedicated roll animation)
+      ROLL_RIGHT: 'A66',    // happy_roll
+      LOOK_AROUND: 'A20',   // curious_look_around
+      CHASE_FOOD: 'A15',    // full_sprint
+    };
+
+    const actionState = behaviorToActionState[behavior];
+    if (actionState && this.actionStateMachine) {
+      this.actionStateMachine.requestAction(actionState);
+    } else {
+      const assetId = behaviorToAssetId[behavior];
+      if (assetId && this.animationController.isSpriteSheetMode()) {
+        this.animationController.getPlayer().play(assetId);
+      }
+    }
+
+    // Maintain backward-compatible currentAnimation names
+    const behaviorToAnimName: Record<PetBehavior, string> = {
       IDLE: 'idle',
       LOOK_AROUND: 'idle',
       WALK: 'walk',
@@ -857,12 +985,7 @@ export class PetRuntime {
       ROLL_LEFT: 'roll_left',
       ROLL_RIGHT: 'roll_right',
     };
-
-    const animId = animationMap[behavior] || 'idle';
-    if (this.animationController.isAnimationReady(animId)) {
-      this.animationController.forcePlay(animId);
-    }
-    this.currentAnimation = animId;
+    this.currentAnimation = behaviorToAnimName[behavior] || 'idle';
   }
 
   setPaused(paused: boolean): void {
@@ -907,10 +1030,15 @@ export class PetRuntime {
   dispose(): void {
     this.eventBus.clear();
     this.physicsWorld.reset();
-    this.animationController.stop();
+    this.animationController.dispose();
     this.gestureRecognizer.reset();
     this.behaviorSystem.reset();
     this.errorLog.dispose();
+    this.actionStateMachine = null;
+    this.actionStateMapper = null;
+    this.physicsAnimationSync = null;
+    this.prevGrounded = false;
+    this.prevVelocityY = 0;
     this.initialized = false;
   }
 }

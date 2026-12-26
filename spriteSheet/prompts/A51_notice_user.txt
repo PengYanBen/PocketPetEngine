@@ -1,0 +1,43 @@
+Create a production-ready 2D animated sprite sheet of the exact
+same Pikachu character shown in the supplied master reference.
+
+ACTION: 注意到用户 (A51_notice_user)
+
+ACTION DESCRIPTION:
+Pikachu noticing the user approaching
+
+ANIMATION SEQUENCE:
+Frame 1: Standing idle, suddenly perking up, ears rising
+Frame 2: Turning toward user, eyes widening with recognition
+Frame 3: Full attention on user, body oriented toward them
+Frame 4: Happy recognition, tail beginning to wag
+Frame 5: Excited, body leaning toward user
+Frame 6: Eager anticipation, preparing to approach
+Frame 7: Joy building, cheeks glowing slightly
+Frame 8: Fully attentive, ready to greet user
+
+CHARACTER CONSISTENCY:
+Preserve the exact same character proportions, face, eyes,
+cheeks, ears, tail, colors and silhouette in every frame.
+
+STYLE:
+High-quality polished 2D cartoon game character.
+Clean outlines, appealing expressions, smooth animation,
+consistent anatomy and professional game sprite artwork.
+
+LAYOUT:
+4 columns x 2 rows.
+8 equally sized frames.
+Transparent RGBA background.
+Each frame contains one complete character.
+Fixed camera, fixed scale and consistent ground baseline.
+Read frames from left to right, top to bottom.
+
+Do not add text, labels, borders, watermarks,
+background scenery or additional characters.
+
+NEGATIVE:
+No character redesign, no proportion changes, no extra limbs,
+no duplicated body parts, no inconsistent colors,
+no cropped ears, no cropped tail, no frame overlap,
+no perspective changes, no camera movement.

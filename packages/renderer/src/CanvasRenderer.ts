@@ -216,10 +216,10 @@ export class CanvasRenderer {
     }
 
     // loadStatus === 'ready' — draw the animated pet
-    const frameImg = this.animationController.getCurrentFrameImage();
+    const slice = this.animationController.getFrameSlice();
     const anchor = this.animationController.getAnchor();
 
-    if (frameImg && frameImg.complete && frameImg.naturalWidth > 0) {
+    if (slice && slice.image.complete && slice.image.naturalWidth > 0) {
       const ax = (anchor?.x ?? 32) * (this.petRenderSize / 64);
       const ay = (anchor?.y ?? 32) * (this.petRenderSize / 64);
       const sz = this.petRenderSize;
@@ -228,10 +228,16 @@ export class CanvasRenderer {
         ctx.save();
         ctx.translate(state.position.x, state.position.y);
         ctx.rotate(angle);
-        ctx.drawImage(frameImg, -ax, -ay, sz, sz);
+        ctx.drawImage(
+          slice.image, slice.sx, slice.sy, slice.sw, slice.sh,
+          -ax, -ay, sz, sz,
+        );
         ctx.restore();
       } else {
-        ctx.drawImage(frameImg, state.position.x - ax, state.position.y - ay, sz, sz);
+        ctx.drawImage(
+          slice.image, slice.sx, slice.sy, slice.sw, slice.sh,
+          state.position.x - ax, state.position.y - ay, sz, sz,
+        );
       }
     } else {
       // Frame image not yet decoded — show a subtle loading dot

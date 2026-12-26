@@ -1,0 +1,43 @@
+Create a production-ready 2D animated sprite sheet of the exact
+same Pikachu character shown in the supplied master reference.
+
+ACTION: 原地小跳 (A22_small_hop)
+
+ACTION DESCRIPTION:
+Pikachu doing a small hop in place
+
+ANIMATION SEQUENCE:
+Frame 1: Standing upright, preparing for small hop
+Frame 2: Slight crouch, knees bending slightly
+Frame 3: Spring up, body leaving ground, small hop
+Frame 4: At peak of small hop, body slightly airborne
+Frame 5: Beginning to descend, body coming down
+Frame 6: Feet touching ground, knees bending to absorb
+Frame 7: Knees extending, body returning to upright
+Frame 8: Standing upright again, hop complete
+
+CHARACTER CONSISTENCY:
+Preserve the exact same character proportions, face, eyes,
+cheeks, ears, tail, colors and silhouette in every frame.
+
+STYLE:
+High-quality polished 2D cartoon game character.
+Clean outlines, appealing expressions, smooth animation,
+consistent anatomy and professional game sprite artwork.
+
+LAYOUT:
+4 columns x 2 rows.
+8 equally sized frames.
+Transparent RGBA background.
+Each frame contains one complete character.
+Fixed camera, fixed scale and consistent ground baseline.
+Read frames from left to right, top to bottom.
+
+Do not add text, labels, borders, watermarks,
+background scenery or additional characters.
+
+NEGATIVE:
+No character redesign, no proportion changes, no extra limbs,
+no duplicated body parts, no inconsistent colors,
+no cropped ears, no cropped tail, no frame overlap,
+no perspective changes, no camera movement.

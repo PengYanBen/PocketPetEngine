@@ -1,0 +1,43 @@
+Create a production-ready 2D animated sprite sheet of the exact
+same Pikachu character shown in the supplied master reference.
+
+ACTION: 整理耳朵 (A72_groom_ears)
+
+ACTION DESCRIPTION:
+Pikachu grooming and adjusting its ears
+
+ANIMATION SEQUENCE:
+Frame 1: Standing, paw reaching up to ear
+Frame 2: Paw grooming left ear, smoothing it
+Frame 3: Left ear groomed, reaching for right ear
+Frame 4: Paw grooming right ear, adjusting position
+Frame 5: Both ears groomed, checking in reflection
+Frame 6: Making minor adjustments to ears
+Frame 7: Ears properly positioned, satisfied
+Frame 8: Standing with clean, well-groomed ears
+
+CHARACTER CONSISTENCY:
+Preserve the exact same character proportions, face, eyes,
+cheeks, ears, tail, colors and silhouette in every frame.
+
+STYLE:
+High-quality polished 2D cartoon game character.
+Clean outlines, appealing expressions, smooth animation,
+consistent anatomy and professional game sprite artwork.
+
+LAYOUT:
+4 columns x 2 rows.
+8 equally sized frames.
+Transparent RGBA background.
+Each frame contains one complete character.
+Fixed camera, fixed scale and consistent ground baseline.
+Read frames from left to right, top to bottom.
+
+Do not add text, labels, borders, watermarks,
+background scenery or additional characters.
+
+NEGATIVE:
+No character redesign, no proportion changes, no extra limbs,
+no duplicated body parts, no inconsistent colors,
+no cropped ears, no cropped tail, no frame overlap,
+no perspective changes, no camera movement.

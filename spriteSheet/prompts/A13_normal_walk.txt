@@ -1,0 +1,43 @@
+Create a production-ready 2D animated sprite sheet of the exact
+same Pikachu character shown in the supplied master reference.
+
+ACTION: 正常行走 (A13_normal_walk)
+
+ACTION DESCRIPTION:
+Pikachu walking at normal pace with moderate speed
+
+ANIMATION SEQUENCE:
+Frame 1: Standing, left foot forward at stride start, body leaning into step
+Frame 2: Mid-stride, both feet off ground briefly, tail swinging
+Frame 3: Right foot landing forward, left foot pushing off
+Frame 4: Right foot planted forward, body weight shifting
+Frame 5: Mid-stride again, both feet off ground, tail swinging opposite
+Frame 6: Left foot landing forward, right foot pushing off
+Frame 7: Left foot planted, body weight shifting forward
+Frame 8: Stride cycle completing, returning to frame 1
+
+CHARACTER CONSISTENCY:
+Preserve the exact same character proportions, face, eyes,
+cheeks, ears, tail, colors and silhouette in every frame.
+
+STYLE:
+High-quality polished 2D cartoon game character.
+Clean outlines, appealing expressions, smooth animation,
+consistent anatomy and professional game sprite artwork.
+
+LAYOUT:
+4 columns x 2 rows.
+8 equally sized frames.
+Transparent RGBA background.
+Each frame contains one complete character.
+Fixed camera, fixed scale and consistent ground baseline.
+Read frames from left to right, top to bottom.
+
+Do not add text, labels, borders, watermarks,
+background scenery or additional characters.
+
+NEGATIVE:
+No character redesign, no proportion changes, no extra limbs,
+no duplicated body parts, no inconsistent colors,
+no cropped ears, no cropped tail, no frame overlap,
+no perspective changes, no camera movement.

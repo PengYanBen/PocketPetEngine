@@ -1,0 +1,43 @@
+Create a production-ready 2D animated sprite sheet of the exact
+same Pikachu character shown in the supplied master reference.
+
+ACTION: 空中下落 (A26_jump_falling)
+
+ACTION DESCRIPTION:
+Pikachu falling downward through the air
+
+ANIMATION SEQUENCE:
+Frame 1: Beginning to fall, body descending from peak
+Frame 2: Falling, body vertical, arms out, tail streaming up
+Frame 3: Mid-fall, accelerating downward, body stretching
+Frame 4: Falling faster, body streamlined, ears blowing back
+Frame 5: Near ground, body preparing for impact
+Frame 6: Close to ground, legs extending for landing
+Frame 7: About to touch ground, body bracing
+Frame 8: Feet touching ground, impact beginning
+
+CHARACTER CONSISTENCY:
+Preserve the exact same character proportions, face, eyes,
+cheeks, ears, tail, colors and silhouette in every frame.
+
+STYLE:
+High-quality polished 2D cartoon game character.
+Clean outlines, appealing expressions, smooth animation,
+consistent anatomy and professional game sprite artwork.
+
+LAYOUT:
+4 columns x 2 rows.
+8 equally sized frames.
+Transparent RGBA background.
+Each frame contains one complete character.
+Fixed camera, fixed scale and consistent ground baseline.
+Read frames from left to right, top to bottom.
+
+Do not add text, labels, borders, watermarks,
+background scenery or additional characters.
+
+NEGATIVE:
+No character redesign, no proportion changes, no extra limbs,
+no duplicated body parts, no inconsistent colors,
+no cropped ears, no cropped tail, no frame overlap,
+no perspective changes, no camera movement.

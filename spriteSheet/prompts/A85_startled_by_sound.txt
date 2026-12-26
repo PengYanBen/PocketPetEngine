@@ -1,0 +1,43 @@
+Create a production-ready 2D animated sprite sheet of the exact
+same Pikachu character shown in the supplied master reference.
+
+ACTION: 被突然声音吓到 (A85_startled_by_sound)
+
+ACTION DESCRIPTION:
+Pikachu startled by a sudden loud sound
+
+ANIMATION SEQUENCE:
+Frame 1: Standing calmly, suddenly hearing loud sound
+Frame 2: Startle reaction, body jumping, eyes wide
+Frame 3: Full startle, body tense, ears flat, tail puffed
+Frame 4: Looking around frantically for source
+Frame 5: Identifying sound source, beginning to calm
+Frame 6: Calming down, body relaxing slightly
+Frame 7: Nearly recovered from startle
+Frame 8: Standing, alert but recovering from scare
+
+CHARACTER CONSISTENCY:
+Preserve the exact same character proportions, face, eyes,
+cheeks, ears, tail, colors and silhouette in every frame.
+
+STYLE:
+High-quality polished 2D cartoon game character.
+Clean outlines, appealing expressions, smooth animation,
+consistent anatomy and professional game sprite artwork.
+
+LAYOUT:
+4 columns x 2 rows.
+8 equally sized frames.
+Transparent RGBA background.
+Each frame contains one complete character.
+Fixed camera, fixed scale and consistent ground baseline.
+Read frames from left to right, top to bottom.
+
+Do not add text, labels, borders, watermarks,
+background scenery or additional characters.
+
+NEGATIVE:
+No character redesign, no proportion changes, no extra limbs,
+no duplicated body parts, no inconsistent colors,
+no cropped ears, no cropped tail, no frame overlap,
+no perspective changes, no camera movement.

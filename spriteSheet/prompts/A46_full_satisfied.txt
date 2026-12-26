@@ -1,0 +1,43 @@
+Create a production-ready 2D animated sprite sheet of the exact
+same Pikachu character shown in the supplied master reference.
+
+ACTION: 吃饱后满足 (A46_full_satisfied)
+
+ACTION DESCRIPTION:
+Pikachu satisfied after eating a full meal
+
+ANIMATION SEQUENCE:
+Frame 1: Sitting, finishing last bite, content expression
+Frame 2: Swallowing final bite, satisfied sigh
+Frame 3: Full and happy, patting belly with satisfaction
+Frame 4: Leaning back, enjoying fullness, eyes closed in bliss
+Frame 5: Rubbing belly, very satisfied
+Frame 6: Beginning to relax, body settling comfortably
+Frame 7: Content and calm, enjoying post-meal peace
+Frame 8: Standing up slowly, satisfied and happy
+
+CHARACTER CONSISTENCY:
+Preserve the exact same character proportions, face, eyes,
+cheeks, ears, tail, colors and silhouette in every frame.
+
+STYLE:
+High-quality polished 2D cartoon game character.
+Clean outlines, appealing expressions, smooth animation,
+consistent anatomy and professional game sprite artwork.
+
+LAYOUT:
+4 columns x 2 rows.
+8 equally sized frames.
+Transparent RGBA background.
+Each frame contains one complete character.
+Fixed camera, fixed scale and consistent ground baseline.
+Read frames from left to right, top to bottom.
+
+Do not add text, labels, borders, watermarks,
+background scenery or additional characters.
+
+NEGATIVE:
+No character redesign, no proportion changes, no extra limbs,
+no duplicated body parts, no inconsistent colors,
+no cropped ears, no cropped tail, no frame overlap,
+no perspective changes, no camera movement.

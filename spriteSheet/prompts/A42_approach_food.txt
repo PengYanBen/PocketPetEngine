@@ -1,0 +1,43 @@
+Create a production-ready 2D animated sprite sheet of the exact
+same Pikachu character shown in the supplied master reference.
+
+ACTION: 靠近食物 (A42_approach_food)
+
+ACTION DESCRIPTION:
+Pikachu approaching food cautiously and eagerly
+
+ANIMATION SEQUENCE:
+Frame 1: Standing, looking at food from distance
+Frame 2: Beginning to walk toward food, curious expression
+Frame 3: Walking closer, sniffing, ears forward
+Frame 4: Nearly at food, leaning down to inspect
+Frame 5: Right next to food, examining closely
+Frame 6: Confirming it is food, happy recognition
+Frame 7: Preparing to eat, sitting down near food
+Frame 8: Seated next to food, ready to eat
+
+CHARACTER CONSISTENCY:
+Preserve the exact same character proportions, face, eyes,
+cheeks, ears, tail, colors and silhouette in every frame.
+
+STYLE:
+High-quality polished 2D cartoon game character.
+Clean outlines, appealing expressions, smooth animation,
+consistent anatomy and professional game sprite artwork.
+
+LAYOUT:
+4 columns x 2 rows.
+8 equally sized frames.
+Transparent RGBA background.
+Each frame contains one complete character.
+Fixed camera, fixed scale and consistent ground baseline.
+Read frames from left to right, top to bottom.
+
+Do not add text, labels, borders, watermarks,
+background scenery or additional characters.
+
+NEGATIVE:
+No character redesign, no proportion changes, no extra limbs,
+no duplicated body parts, no inconsistent colors,
+no cropped ears, no cropped tail, no frame overlap,
+no perspective changes, no camera movement.

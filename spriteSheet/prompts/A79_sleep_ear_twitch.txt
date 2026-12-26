@@ -1,0 +1,43 @@
+Create a production-ready 2D animated sprite sheet of the exact
+same Pikachu character shown in the supplied master reference.
+
+ACTION: 睡觉时耳朵抽动 (A79_sleep_ear_twitch)
+
+ACTION DESCRIPTION:
+Pikachu sleeping with occasional ear twitches
+
+ANIMATION SEQUENCE:
+Frame 1: Sleeping peacefully, ears relaxed
+Frame 2: Sleeping, one ear beginning to twitch
+Frame 3: Ear fully twitched, reacting to dream or sound
+Frame 4: Ear relaxing back, still sleeping
+Frame 5: Sleeping peacefully again, ears calm
+Frame 6: Other ear beginning to twitch
+Frame 7: Other ear fully twitched
+Frame 8: Ear relaxing, back to peaceful sleep, frame 1
+
+CHARACTER CONSISTENCY:
+Preserve the exact same character proportions, face, eyes,
+cheeks, ears, tail, colors and silhouette in every frame.
+
+STYLE:
+High-quality polished 2D cartoon game character.
+Clean outlines, appealing expressions, smooth animation,
+consistent anatomy and professional game sprite artwork.
+
+LAYOUT:
+4 columns x 2 rows.
+8 equally sized frames.
+Transparent RGBA background.
+Each frame contains one complete character.
+Fixed camera, fixed scale and consistent ground baseline.
+Read frames from left to right, top to bottom.
+
+Do not add text, labels, borders, watermarks,
+background scenery or additional characters.
+
+NEGATIVE:
+No character redesign, no proportion changes, no extra limbs,
+no duplicated body parts, no inconsistent colors,
+no cropped ears, no cropped tail, no frame overlap,
+no perspective changes, no camera movement.

@@ -1,0 +1,1090 @@
+{
+  "character": {
+    "name": "Pikachu",
+    "masterSprite": "spriteSheet/character/pikachu_master.png",
+    "size": {
+      "width": 128,
+      "height": 128
+    },
+    "format": "RGBA PNG"
+  },
+  "spriteSheetSpec": {
+    "frameSize": {
+      "width": 128,
+      "height": 128
+    },
+    "framesPerSheet": 8,
+    "grid": {
+      "columns": 4,
+      "rows": 2
+    },
+    "sheetSize": {
+      "width": 512,
+      "height": 256
+    },
+    "format": "RGBA PNG",
+    "transparentBackground": true
+  },
+  "actions": [
+    {
+      "id": "A01",
+      "name": "idle_breathing",
+      "status": "generated",
+      "sheet": "spriteSheet/sheets/A01_idle_breathing.png",
+      "framesDir": "spriteSheet/frames/A01_idle_breathing",
+      "category": "idle"
+    },
+    {
+      "id": "A02",
+      "name": "blink",
+      "status": "generated",
+      "sheet": "spriteSheet/sheets/A02_blink.png",
+      "framesDir": "spriteSheet/frames/A02_blink",
+      "category": "idle"
+    },
+    {
+      "id": "A03",
+      "name": "quick_blink",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A03_quick_blink.txt",
+      "category": "idle",
+      "sheet": "spriteSheet/sheets/A03_quick_blink.png",
+      "framesDir": "spriteSheet/frames/A03_quick_blink"
+    },
+    {
+      "id": "A04",
+      "name": "left_ear_wiggle",
+      "status": "generated",
+      "sheet": "spriteSheet/sheets/A04_left_ear_wiggle.png",
+      "framesDir": "spriteSheet/frames/A04_left_ear_wiggle",
+      "category": "idle"
+    },
+    {
+      "id": "A05",
+      "name": "right_ear_wiggle",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A05_right_ear_wiggle.txt",
+      "category": "idle",
+      "sheet": "spriteSheet/sheets/A05_right_ear_wiggle.png",
+      "framesDir": "spriteSheet/frames/A05_right_ear_wiggle"
+    },
+    {
+      "id": "A06",
+      "name": "both_ears_wiggle",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A06_both_ears_wiggle.txt",
+      "category": "idle",
+      "sheet": "spriteSheet/sheets/A06_both_ears_wiggle.png",
+      "framesDir": "spriteSheet/frames/A06_both_ears_wiggle"
+    },
+    {
+      "id": "A07",
+      "name": "tail_sway",
+      "status": "generated",
+      "sheet": "spriteSheet/sheets/A07_tail_sway.png",
+      "framesDir": "spriteSheet/frames/A07_tail_sway",
+      "category": "idle"
+    },
+    {
+      "id": "A08",
+      "name": "head_sway",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A08_head_sway.txt",
+      "category": "idle",
+      "sheet": "spriteSheet/sheets/A08_head_sway.png",
+      "framesDir": "spriteSheet/frames/A08_head_sway"
+    },
+    {
+      "id": "A09",
+      "name": "weight_shift",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A09_weight_shift.txt",
+      "category": "idle",
+      "sheet": "spriteSheet/sheets/A09_weight_shift.png",
+      "framesDir": "spriteSheet/frames/A09_weight_shift"
+    },
+    {
+      "id": "A10",
+      "name": "rest_closed_eyes",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A10_rest_closed_eyes.txt",
+      "category": "idle",
+      "sheet": "spriteSheet/sheets/A10_rest_closed_eyes.png",
+      "framesDir": "spriteSheet/frames/A10_rest_closed_eyes"
+    },
+    {
+      "id": "A11",
+      "name": "standing_still",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A11_standing_still.txt",
+      "category": "idle",
+      "sheet": "spriteSheet/sheets/A11_standing_still.png",
+      "framesDir": "spriteSheet/frames/A11_standing_still"
+    },
+    {
+      "id": "A12",
+      "name": "slow_walk",
+      "status": "generated",
+      "sheet": "spriteSheet/sheets/A12_slow_walk.png",
+      "framesDir": "spriteSheet/frames/A12_slow_walk",
+      "category": "movement"
+    },
+    {
+      "id": "A13",
+      "name": "normal_walk",
+      "status": "generated",
+      "sheet": "spriteSheet/sheets/A13_normal_walk.png",
+      "framesDir": "spriteSheet/frames/A13_normal_walk",
+      "category": "movement"
+    },
+    {
+      "id": "A14",
+      "name": "fast_trot",
+      "status": "generated",
+      "sheet": "spriteSheet/sheets/A14_fast_trot.png",
+      "framesDir": "spriteSheet/frames/A14_fast_trot",
+      "category": "movement"
+    },
+    {
+      "id": "A15",
+      "name": "full_sprint",
+      "status": "generated",
+      "sheet": "spriteSheet/sheets/A15_full_sprint.png",
+      "framesDir": "spriteSheet/frames/A15_full_sprint",
+      "category": "movement"
+    },
+    {
+      "id": "A16",
+      "name": "sudden_stop",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A16_sudden_stop.txt",
+      "category": "movement",
+      "sheet": "spriteSheet/sheets/A16_sudden_stop.png",
+      "framesDir": "spriteSheet/frames/A16_sudden_stop"
+    },
+    {
+      "id": "A17",
+      "name": "turn_left",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A17_turn_left.txt",
+      "category": "movement",
+      "sheet": "spriteSheet/sheets/A17_turn_left.png",
+      "framesDir": "spriteSheet/frames/A17_turn_left"
+    },
+    {
+      "id": "A18",
+      "name": "turn_right",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A18_turn_right.txt",
+      "category": "movement",
+      "sheet": "spriteSheet/sheets/A18_turn_right.png",
+      "framesDir": "spriteSheet/frames/A18_turn_right"
+    },
+    {
+      "id": "A19",
+      "name": "look_back",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A19_look_back.txt",
+      "category": "movement",
+      "sheet": "spriteSheet/sheets/A19_look_back.png",
+      "framesDir": "spriteSheet/frames/A19_look_back"
+    },
+    {
+      "id": "A20",
+      "name": "curious_look_around",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A20_curious_look_around.txt",
+      "category": "movement",
+      "sheet": "spriteSheet/sheets/A20_curious_look_around.png",
+      "framesDir": "spriteSheet/frames/A20_curious_look_around"
+    },
+    {
+      "id": "A21",
+      "name": "jump_crouch",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A21_jump_crouch.txt",
+      "category": "jump",
+      "sheet": "spriteSheet/sheets/A21_jump_crouch.png",
+      "framesDir": "spriteSheet/frames/A21_jump_crouch"
+    },
+    {
+      "id": "A22",
+      "name": "small_hop",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A22_small_hop.txt",
+      "category": "jump",
+      "sheet": "spriteSheet/sheets/A22_small_hop.png",
+      "framesDir": "spriteSheet/frames/A22_small_hop"
+    },
+    {
+      "id": "A23",
+      "name": "high_jump",
+      "status": "generated",
+      "sheet": "spriteSheet/sheets/A23_high_jump.png",
+      "framesDir": "spriteSheet/frames/A23_high_jump",
+      "category": "jump"
+    },
+    {
+      "id": "A24",
+      "name": "jump_rising",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A24_jump_rising.txt",
+      "category": "jump",
+      "sheet": "spriteSheet/sheets/A24_jump_rising.png",
+      "framesDir": "spriteSheet/frames/A24_jump_rising"
+    },
+    {
+      "id": "A25",
+      "name": "airborne_hover",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A25_airborne_hover.txt",
+      "category": "jump",
+      "sheet": "spriteSheet/sheets/A25_airborne_hover.png",
+      "framesDir": "spriteSheet/frames/A25_airborne_hover"
+    },
+    {
+      "id": "A26",
+      "name": "jump_falling",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A26_jump_falling.txt",
+      "category": "jump",
+      "sheet": "spriteSheet/sheets/A26_jump_falling.png",
+      "framesDir": "spriteSheet/frames/A26_jump_falling"
+    },
+    {
+      "id": "A27",
+      "name": "land_two_feet",
+      "status": "generated",
+      "sheet": "spriteSheet/sheets/A27_land_two_feet.png",
+      "framesDir": "spriteSheet/frames/A27_land_two_feet",
+      "category": "jump"
+    },
+    {
+      "id": "A28",
+      "name": "landing_buffer",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A28_landing_buffer.txt",
+      "category": "jump",
+      "sheet": "spriteSheet/sheets/A28_landing_buffer.png",
+      "framesDir": "spriteSheet/frames/A28_landing_buffer"
+    },
+    {
+      "id": "A29",
+      "name": "lose_balance",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A29_lose_balance.txt",
+      "category": "jump",
+      "sheet": "spriteSheet/sheets/A29_lose_balance.png",
+      "framesDir": "spriteSheet/frames/A29_lose_balance"
+    },
+    {
+      "id": "A30",
+      "name": "fall_get_up",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A30_fall_get_up.txt",
+      "category": "jump",
+      "sheet": "spriteSheet/sheets/A30_fall_get_up.png",
+      "framesDir": "spriteSheet/frames/A30_fall_get_up"
+    },
+    {
+      "id": "A31",
+      "name": "happy_smile",
+      "status": "generated",
+      "sheet": "spriteSheet/sheets/A31_happy_smile.png",
+      "framesDir": "spriteSheet/frames/A31_happy_smile",
+      "category": "emotion"
+    },
+    {
+      "id": "A32",
+      "name": "very_excited",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A32_very_excited.txt",
+      "category": "emotion",
+      "sheet": "spriteSheet/sheets/A32_very_excited.png",
+      "framesDir": "spriteSheet/frames/A32_very_excited"
+    },
+    {
+      "id": "A33",
+      "name": "sad_head_down",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A33_sad_head_down.txt",
+      "category": "emotion",
+      "sheet": "spriteSheet/sheets/A33_sad_head_down.png",
+      "framesDir": "spriteSheet/frames/A33_sad_head_down"
+    },
+    {
+      "id": "A34",
+      "name": "pout",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A34_pout.txt",
+      "category": "emotion",
+      "sheet": "spriteSheet/sheets/A34_pout.png",
+      "framesDir": "spriteSheet/frames/A34_pout"
+    },
+    {
+      "id": "A35",
+      "name": "angry_stomp",
+      "status": "generated",
+      "sheet": "spriteSheet/sheets/A35_angry_stomp.png",
+      "framesDir": "spriteSheet/frames/A35_angry_stomp",
+      "category": "emotion"
+    },
+    {
+      "id": "A36",
+      "name": "scared_shiver",
+      "status": "generated",
+      "sheet": "spriteSheet/sheets/A36_scared_shiver.png",
+      "framesDir": "spriteSheet/frames/A36_scared_shiver",
+      "category": "emotion"
+    },
+    {
+      "id": "A37",
+      "name": "surprised_eyes_wide",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A37_surprised_eyes_wide.txt",
+      "category": "emotion",
+      "sheet": "spriteSheet/sheets/A37_surprised_eyes_wide.png",
+      "framesDir": "spriteSheet/frames/A37_surprised_eyes_wide"
+    },
+    {
+      "id": "A38",
+      "name": "shy_look_down",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A38_shy_look_down.txt",
+      "category": "emotion",
+      "sheet": "spriteSheet/sheets/A38_shy_look_down.png",
+      "framesDir": "spriteSheet/frames/A38_shy_look_down"
+    },
+    {
+      "id": "A39",
+      "name": "bored_stare",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A39_bored_stare.txt",
+      "category": "emotion",
+      "sheet": "spriteSheet/sheets/A39_bored_stare.png",
+      "framesDir": "spriteSheet/frames/A39_bored_stare"
+    },
+    {
+      "id": "A40",
+      "name": "yawn",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A40_yawn.txt",
+      "category": "emotion",
+      "sheet": "spriteSheet/sheets/A40_yawn.png",
+      "framesDir": "spriteSheet/frames/A40_yawn"
+    },
+    {
+      "id": "A41",
+      "name": "find_food",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A41_find_food.txt",
+      "category": "eating",
+      "sheet": "spriteSheet/sheets/A41_find_food.png",
+      "framesDir": "spriteSheet/frames/A41_find_food"
+    },
+    {
+      "id": "A42",
+      "name": "approach_food",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A42_approach_food.txt",
+      "category": "eating",
+      "sheet": "spriteSheet/sheets/A42_approach_food.png",
+      "framesDir": "spriteSheet/frames/A42_approach_food"
+    },
+    {
+      "id": "A43",
+      "name": "sit_to_eat",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A43_sit_to_eat.txt",
+      "category": "eating",
+      "sheet": "spriteSheet/sheets/A43_sit_to_eat.png",
+      "framesDir": "spriteSheet/frames/A43_sit_to_eat"
+    },
+    {
+      "id": "A44",
+      "name": "happy_eating",
+      "status": "generated",
+      "sheet": "spriteSheet/sheets/A44_happy_eating.png",
+      "framesDir": "spriteSheet/frames/A44_happy_eating",
+      "category": "eating"
+    },
+    {
+      "id": "A45",
+      "name": "chewing",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A45_chewing.txt",
+      "category": "eating",
+      "sheet": "spriteSheet/sheets/A45_chewing.png",
+      "framesDir": "spriteSheet/frames/A45_chewing"
+    },
+    {
+      "id": "A46",
+      "name": "full_satisfied",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A46_full_satisfied.txt",
+      "category": "eating",
+      "sheet": "spriteSheet/sheets/A46_full_satisfied.png",
+      "framesDir": "spriteSheet/frames/A46_full_satisfied"
+    },
+    {
+      "id": "A47",
+      "name": "drinking",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A47_drinking.txt",
+      "category": "eating",
+      "sheet": "spriteSheet/sheets/A47_drinking.png",
+      "framesDir": "spriteSheet/frames/A47_drinking"
+    },
+    {
+      "id": "A48",
+      "name": "burp",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A48_burp.txt",
+      "category": "eating",
+      "sheet": "spriteSheet/sheets/A48_burp.png",
+      "framesDir": "spriteSheet/frames/A48_burp"
+    },
+    {
+      "id": "A49",
+      "name": "stretch",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A49_stretch.txt",
+      "category": "rest",
+      "sheet": "spriteSheet/sheets/A49_stretch.png",
+      "framesDir": "spriteSheet/frames/A49_stretch"
+    },
+    {
+      "id": "A50",
+      "name": "sit_rest",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A50_sit_rest.txt",
+      "category": "rest",
+      "sheet": "spriteSheet/sheets/A50_sit_rest.png",
+      "framesDir": "spriteSheet/frames/A50_sit_rest"
+    },
+    {
+      "id": "A51",
+      "name": "notice_user",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A51_notice_user.txt",
+      "category": "interaction",
+      "sheet": "spriteSheet/sheets/A51_notice_user.png",
+      "framesDir": "spriteSheet/frames/A51_notice_user"
+    },
+    {
+      "id": "A52",
+      "name": "approach_user",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A52_approach_user.txt",
+      "category": "interaction",
+      "sheet": "spriteSheet/sheets/A52_approach_user.png",
+      "framesDir": "spriteSheet/frames/A52_approach_user"
+    },
+    {
+      "id": "A53",
+      "name": "greet_user",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A53_greet_user.txt",
+      "category": "interaction",
+      "sheet": "spriteSheet/sheets/A53_greet_user.png",
+      "framesDir": "spriteSheet/frames/A53_greet_user"
+    },
+    {
+      "id": "A54",
+      "name": "petted_head",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A54_petted_head.txt",
+      "category": "interaction",
+      "sheet": "spriteSheet/sheets/A54_petted_head.png",
+      "framesDir": "spriteSheet/frames/A54_petted_head"
+    },
+    {
+      "id": "A55",
+      "name": "petted_eyes_closed",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A55_petted_eyes_closed.txt",
+      "category": "interaction",
+      "sheet": "spriteSheet/sheets/A55_petted_eyes_closed.png",
+      "framesDir": "spriteSheet/frames/A55_petted_eyes_closed"
+    },
+    {
+      "id": "A56",
+      "name": "ear_touched",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A56_ear_touched.txt",
+      "category": "interaction",
+      "sheet": "spriteSheet/sheets/A56_ear_touched.png",
+      "framesDir": "spriteSheet/frames/A56_ear_touched"
+    },
+    {
+      "id": "A57",
+      "name": "tail_touched",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A57_tail_touched.txt",
+      "category": "interaction",
+      "sheet": "spriteSheet/sheets/A57_tail_touched.png",
+      "framesDir": "spriteSheet/frames/A57_tail_touched"
+    },
+    {
+      "id": "A58",
+      "name": "tickled",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A58_tickled.txt",
+      "category": "interaction",
+      "sheet": "spriteSheet/sheets/A58_tickled.png",
+      "framesDir": "spriteSheet/frames/A58_tickled"
+    },
+    {
+      "id": "A59",
+      "name": "cuddle_user",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A59_cuddle_user.txt",
+      "category": "interaction",
+      "sheet": "spriteSheet/sheets/A59_cuddle_user.png",
+      "framesDir": "spriteSheet/frames/A59_cuddle_user"
+    },
+    {
+      "id": "A60",
+      "name": "wave_goodbye",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A60_wave_goodbye.txt",
+      "category": "interaction",
+      "sheet": "spriteSheet/sheets/A60_wave_goodbye.png",
+      "framesDir": "spriteSheet/frames/A60_wave_goodbye"
+    },
+    {
+      "id": "A61",
+      "name": "joyful_bounce",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A61_joyful_bounce.txt",
+      "category": "play",
+      "sheet": "spriteSheet/sheets/A61_joyful_bounce.png",
+      "framesDir": "spriteSheet/frames/A61_joyful_bounce"
+    },
+    {
+      "id": "A62",
+      "name": "body_sway",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A62_body_sway.txt",
+      "category": "play",
+      "sheet": "spriteSheet/sheets/A62_body_sway.png",
+      "framesDir": "spriteSheet/frames/A62_body_sway"
+    },
+    {
+      "id": "A63",
+      "name": "chase_ball",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A63_chase_ball.txt",
+      "category": "play",
+      "sheet": "spriteSheet/sheets/A63_chase_ball.png",
+      "framesDir": "spriteSheet/frames/A63_chase_ball"
+    },
+    {
+      "id": "A64",
+      "name": "bat_ball",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A64_bat_ball.txt",
+      "category": "play",
+      "sheet": "spriteSheet/sheets/A64_bat_ball.png",
+      "framesDir": "spriteSheet/frames/A64_bat_ball"
+    },
+    {
+      "id": "A65",
+      "name": "hug_toy",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A65_hug_toy.txt",
+      "category": "play",
+      "sheet": "spriteSheet/sheets/A65_hug_toy.png",
+      "framesDir": "spriteSheet/frames/A65_hug_toy"
+    },
+    {
+      "id": "A66",
+      "name": "happy_roll",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A66_happy_roll.txt",
+      "category": "play",
+      "sheet": "spriteSheet/sheets/A66_happy_roll.png",
+      "framesDir": "spriteSheet/frames/A66_happy_roll"
+    },
+    {
+      "id": "A67",
+      "name": "chase_tail",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A67_chase_tail.txt",
+      "category": "play",
+      "sheet": "spriteSheet/sheets/A67_chase_tail.png",
+      "framesDir": "spriteSheet/frames/A67_chase_tail"
+    },
+    {
+      "id": "A68",
+      "name": "pounce_ready",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A68_pounce_ready.txt",
+      "category": "play",
+      "sheet": "spriteSheet/sheets/A68_pounce_ready.png",
+      "framesDir": "spriteSheet/frames/A68_pounce_ready"
+    },
+    {
+      "id": "A69",
+      "name": "pounce",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A69_pounce.txt",
+      "category": "play",
+      "sheet": "spriteSheet/sheets/A69_pounce.png",
+      "framesDir": "spriteSheet/frames/A69_pounce"
+    },
+    {
+      "id": "A70",
+      "name": "play_tired_sit",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A70_play_tired_sit.txt",
+      "category": "play",
+      "sheet": "spriteSheet/sheets/A70_play_tired_sit.png",
+      "framesDir": "spriteSheet/frames/A70_play_tired_sit"
+    },
+    {
+      "id": "A71",
+      "name": "wipe_face",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A71_wipe_face.txt",
+      "category": "grooming",
+      "sheet": "spriteSheet/sheets/A71_wipe_face.png",
+      "framesDir": "spriteSheet/frames/A71_wipe_face"
+    },
+    {
+      "id": "A72",
+      "name": "groom_ears",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A72_groom_ears.txt",
+      "category": "grooming",
+      "sheet": "spriteSheet/sheets/A72_groom_ears.png",
+      "framesDir": "spriteSheet/frames/A72_groom_ears"
+    },
+    {
+      "id": "A73",
+      "name": "shake_body",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A73_shake_body.txt",
+      "category": "grooming",
+      "sheet": "spriteSheet/sheets/A73_shake_body.png",
+      "framesDir": "spriteSheet/frames/A73_shake_body"
+    },
+    {
+      "id": "A74",
+      "name": "light_scratch",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A74_light_scratch.txt",
+      "category": "grooming",
+      "sheet": "spriteSheet/sheets/A74_light_scratch.png",
+      "framesDir": "spriteSheet/frames/A74_light_scratch"
+    },
+    {
+      "id": "A75",
+      "name": "sleepy_yawn",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A75_sleepy_yawn.txt",
+      "category": "sleep",
+      "sheet": "spriteSheet/sheets/A75_sleepy_yawn.png",
+      "framesDir": "spriteSheet/frames/A75_sleepy_yawn"
+    },
+    {
+      "id": "A76",
+      "name": "lie_down",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A76_lie_down.txt",
+      "category": "sleep",
+      "sheet": "spriteSheet/sheets/A76_lie_down.png",
+      "framesDir": "spriteSheet/frames/A76_lie_down"
+    },
+    {
+      "id": "A77",
+      "name": "curl_sleep",
+      "status": "generated",
+      "sheet": "spriteSheet/sheets/A77_curl_sleep.png",
+      "framesDir": "spriteSheet/frames/A77_curl_sleep",
+      "category": "sleep"
+    },
+    {
+      "id": "A78",
+      "name": "sleep_breathing",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A78_sleep_breathing.txt",
+      "category": "sleep",
+      "sheet": "spriteSheet/sheets/A78_sleep_breathing.png",
+      "framesDir": "spriteSheet/frames/A78_sleep_breathing"
+    },
+    {
+      "id": "A79",
+      "name": "sleep_ear_twitch",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A79_sleep_ear_twitch.txt",
+      "category": "sleep",
+      "sheet": "spriteSheet/sheets/A79_sleep_ear_twitch.png",
+      "framesDir": "spriteSheet/frames/A79_sleep_ear_twitch"
+    },
+    {
+      "id": "A80",
+      "name": "wake_up",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A80_wake_up.txt",
+      "category": "sleep",
+      "sheet": "spriteSheet/sheets/A80_wake_up.png",
+      "framesDir": "spriteSheet/frames/A80_wake_up"
+    },
+    {
+      "id": "A81",
+      "name": "hear_turn_head",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A81_hear_turn_head.txt",
+      "category": "reaction",
+      "sheet": "spriteSheet/sheets/A81_hear_turn_head.png",
+      "framesDir": "spriteSheet/frames/A81_hear_turn_head"
+    },
+    {
+      "id": "A82",
+      "name": "hear_ears_up",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A82_hear_ears_up.txt",
+      "category": "reaction",
+      "sheet": "spriteSheet/sheets/A82_hear_ears_up.png",
+      "framesDir": "spriteSheet/frames/A82_hear_ears_up"
+    },
+    {
+      "id": "A83",
+      "name": "discover_object",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A83_discover_object.txt",
+      "category": "reaction",
+      "sheet": "spriteSheet/sheets/A83_discover_object.png",
+      "framesDir": "spriteSheet/frames/A83_discover_object"
+    },
+    {
+      "id": "A84",
+      "name": "curious_approach",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A84_curious_approach.txt",
+      "category": "reaction",
+      "sheet": "spriteSheet/sheets/A84_curious_approach.png",
+      "framesDir": "spriteSheet/frames/A84_curious_approach"
+    },
+    {
+      "id": "A85",
+      "name": "startled_by_sound",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A85_startled_by_sound.txt",
+      "category": "reaction",
+      "sheet": "spriteSheet/sheets/A85_startled_by_sound.png",
+      "framesDir": "spriteSheet/frames/A85_startled_by_sound"
+    },
+    {
+      "id": "A86",
+      "name": "feel_wind",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A86_feel_wind.txt",
+      "category": "reaction",
+      "sheet": "spriteSheet/sheets/A86_feel_wind.png",
+      "framesDir": "spriteSheet/frames/A86_feel_wind"
+    },
+    {
+      "id": "A87",
+      "name": "rain_drop_hit",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A87_rain_drop_hit.txt",
+      "category": "reaction",
+      "sheet": "spriteSheet/sheets/A87_rain_drop_hit.png",
+      "framesDir": "spriteSheet/frames/A87_rain_drop_hit"
+    },
+    {
+      "id": "A88",
+      "name": "cold_shiver",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A88_cold_shiver.txt",
+      "category": "reaction",
+      "sheet": "spriteSheet/sheets/A88_cold_shiver.png",
+      "framesDir": "spriteSheet/frames/A88_cold_shiver"
+    },
+    {
+      "id": "A89",
+      "name": "hot_pant",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A89_hot_pant.txt",
+      "category": "reaction",
+      "sheet": "spriteSheet/sheets/A89_hot_pant.png",
+      "framesDir": "spriteSheet/frames/A89_hot_pant"
+    },
+    {
+      "id": "A90",
+      "name": "look_out_window",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A90_look_out_window.txt",
+      "category": "reaction",
+      "sheet": "spriteSheet/sheets/A90_look_out_window.png",
+      "framesDir": "spriteSheet/frames/A90_look_out_window"
+    },
+    {
+      "id": "A91",
+      "name": "cheek_glow",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A91_cheek_glow.txt",
+      "category": "electric",
+      "sheet": "spriteSheet/sheets/A91_cheek_glow.png",
+      "framesDir": "spriteSheet/frames/A91_cheek_glow"
+    },
+    {
+      "id": "A92",
+      "name": "small_discharge",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A92_small_discharge.txt",
+      "category": "electric",
+      "sheet": "spriteSheet/sheets/A92_small_discharge.png",
+      "framesDir": "spriteSheet/frames/A92_small_discharge"
+    },
+    {
+      "id": "A93",
+      "name": "energy_gather",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A93_energy_gather.txt",
+      "category": "electric",
+      "sheet": "spriteSheet/sheets/A93_energy_gather.png",
+      "framesDir": "spriteSheet/frames/A93_energy_gather"
+    },
+    {
+      "id": "A94",
+      "name": "excited_spark",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A94_excited_spark.txt",
+      "category": "electric",
+      "sheet": "spriteSheet/sheets/A94_excited_spark.png",
+      "framesDir": "spriteSheet/frames/A94_excited_spark"
+    },
+    {
+      "id": "A95",
+      "name": "small_thunder",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A95_small_thunder.txt",
+      "category": "electric",
+      "sheet": "spriteSheet/sheets/A95_small_thunder.png",
+      "framesDir": "spriteSheet/frames/A95_small_thunder"
+    },
+    {
+      "id": "A96",
+      "name": "after_shock_wobble",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A96_after_shock_wobble.txt",
+      "category": "electric",
+      "sheet": "spriteSheet/sheets/A96_after_shock_wobble.png",
+      "framesDir": "spriteSheet/frames/A96_after_shock_wobble"
+    },
+    {
+      "id": "A97",
+      "name": "energy_depleted",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A97_energy_depleted.txt",
+      "category": "electric",
+      "sheet": "spriteSheet/sheets/A97_energy_depleted.png",
+      "framesDir": "spriteSheet/frames/A97_energy_depleted"
+    },
+    {
+      "id": "A98",
+      "name": "fur_stand_up",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A98_fur_stand_up.txt",
+      "category": "electric",
+      "sheet": "spriteSheet/sheets/A98_fur_stand_up.png",
+      "framesDir": "spriteSheet/frames/A98_fur_stand_up"
+    },
+    {
+      "id": "A99",
+      "name": "full_celebration",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A99_full_celebration.txt",
+      "category": "special",
+      "sheet": "spriteSheet/sheets/A99_full_celebration.png",
+      "framesDir": "spriteSheet/frames/A99_full_celebration"
+    },
+    {
+      "id": "A100",
+      "name": "return_to_idle",
+      "status": "generated",
+      "promptFile": "spriteSheet/prompts/A100_return_to_idle.txt",
+      "category": "special",
+      "sheet": "spriteSheet/sheets/A100_return_to_idle.png",
+      "framesDir": "spriteSheet/frames/A100_return_to_idle"
+    }
+  ],
+  "summary": {
+    "totalActions": 100,
+    "generated": 100,
+    "notGenerated": 0,
+    "generatedList": [
+      "A01",
+      "A02",
+      "A03",
+      "A04",
+      "A05",
+      "A06",
+      "A07",
+      "A08",
+      "A09",
+      "A10",
+      "A11",
+      "A12",
+      "A13",
+      "A14",
+      "A15",
+      "A16",
+      "A17",
+      "A18",
+      "A19",
+      "A20",
+      "A21",
+      "A22",
+      "A23",
+      "A24",
+      "A25",
+      "A26",
+      "A27",
+      "A28",
+      "A29",
+      "A30",
+      "A31",
+      "A32",
+      "A33",
+      "A34",
+      "A35",
+      "A36",
+      "A37",
+      "A38",
+      "A39",
+      "A40",
+      "A41",
+      "A42",
+      "A43",
+      "A44",
+      "A45",
+      "A46",
+      "A47",
+      "A48",
+      "A49",
+      "A50",
+      "A51",
+      "A52",
+      "A53",
+      "A54",
+      "A55",
+      "A56",
+      "A57",
+      "A58",
+      "A59",
+      "A60",
+      "A61",
+      "A62",
+      "A63",
+      "A64",
+      "A65",
+      "A66",
+      "A67",
+      "A68",
+      "A69",
+      "A70",
+      "A71",
+      "A72",
+      "A73",
+      "A74",
+      "A75",
+      "A76",
+      "A77",
+      "A78",
+      "A79",
+      "A80",
+      "A81",
+      "A82",
+      "A83",
+      "A84",
+      "A85",
+      "A86",
+      "A87",
+      "A88",
+      "A89",
+      "A90",
+      "A91",
+      "A92",
+      "A93",
+      "A94",
+      "A95",
+      "A96",
+      "A97",
+      "A98",
+      "A99",
+      "A100"
+    ],
+    "categories": {
+      "idle": {
+        "total": 11,
+        "generated": 11,
+        "notGenerated": 0
+      },
+      "movement": {
+        "total": 9,
+        "generated": 9,
+        "notGenerated": 0
+      },
+      "jump": {
+        "total": 10,
+        "generated": 10,
+        "notGenerated": 0
+      },
+      "emotion": {
+        "total": 10,
+        "generated": 10,
+        "notGenerated": 0
+      },
+      "eating": {
+        "total": 8,
+        "generated": 8,
+        "notGenerated": 0
+      },
+      "rest": {
+        "total": 2,
+        "generated": 2,
+        "notGenerated": 0
+      },
+      "interaction": {
+        "total": 10,
+        "generated": 10,
+        "notGenerated": 0
+      },
+      "play": {
+        "total": 10,
+        "generated": 10,
+        "notGenerated": 0
+      },
+      "grooming": {
+        "total": 4,
+        "generated": 4,
+        "notGenerated": 0
+      },
+      "sleep": {
+        "total": 4,
+        "generated": 6,
+        "notGenerated": 0
+      },
+      "reaction": {
+        "total": 10,
+        "generated": 10,
+        "notGenerated": 0
+      },
+      "electric": {
+        "total": 8,
+        "generated": 8,
+        "notGenerated": 0
+      },
+      "special": {
+        "total": 2,
+        "generated": 2,
+        "notGenerated": 0
+      }
+    },
+    "notGeneratedList": []
+  }
+}

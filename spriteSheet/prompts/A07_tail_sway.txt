@@ -1,0 +1,43 @@
+Create a production-ready 2D animated sprite sheet of the exact
+same Pikachu character shown in the supplied master reference.
+
+ACTION: 尾巴自然摇摆 (A07_tail_sway)
+
+ACTION DESCRIPTION:
+Pikachu swaying its lightning-shaped tail naturally while standing
+
+ANIMATION SEQUENCE:
+Frame 1: Standing relaxed, tail at neutral center position
+Frame 2: Tail beginning to sway to the left
+Frame 3: Tail at maximum left sway angle
+Frame 4: Tail returning toward center from left
+Frame 5: Tail passing through center, swaying to the right
+Frame 6: Tail at maximum right sway angle
+Frame 7: Tail returning toward center from right
+Frame 8: Tail back at neutral center, matching frame 1
+
+CHARACTER CONSISTENCY:
+Preserve the exact same character proportions, face, eyes,
+cheeks, ears, tail, colors and silhouette in every frame.
+
+STYLE:
+High-quality polished 2D cartoon game character.
+Clean outlines, appealing expressions, smooth animation,
+consistent anatomy and professional game sprite artwork.
+
+LAYOUT:
+4 columns x 2 rows.
+8 equally sized frames.
+Transparent RGBA background.
+Each frame contains one complete character.
+Fixed camera, fixed scale and consistent ground baseline.
+Read frames from left to right, top to bottom.
+
+Do not add text, labels, borders, watermarks,
+background scenery or additional characters.
+
+NEGATIVE:
+No character redesign, no proportion changes, no extra limbs,
+no duplicated body parts, no inconsistent colors,
+no cropped ears, no cropped tail, no frame overlap,
+no perspective changes, no camera movement.

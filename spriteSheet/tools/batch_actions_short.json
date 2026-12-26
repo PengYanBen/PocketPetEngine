@@ -1,0 +1,342 @@
+[
+  {
+    "id": "A05",
+    "name": "A05_right_ear_wiggle",
+    "action": "Pikachu right ear wiggle. Frame 1: Standing relaxed, both ears at neutral position\nFrame 2: Right ear begins to tilt slightly outward\nFrame 3: Right ear tilted outward at maximum angle\nFrame 4: Right ear returning toward neutral position\nFrame 5: Right ear passing through neutral, tilting inward\nFrame 6: Right ear tilted inward at maximum angle\nFrame 7: Right ear returning to neutral from inward\nFrame 8: Right ear back at neutral position, matching frame 1"
+  },
+  {
+    "id": "A09",
+    "name": "A09_weight_shift",
+    "action": "Pikachu weight shift. Frame 1: Standing with weight centered on both feet\nFrame 2: Weight shifting to left foot, body leaning slightly left\nFrame 3: Weight fully on left foot, right foot slightly lifted\nFrame 4: Weight beginning to shift back to center\nFrame 5: Weight centered again on both feet\nFrame 6: Weight shifting to right foot, body leaning slightly right\nFrame 7: Weight fully on right foot, left foot slightly lifted\nFrame 8: Weight beginning to shift back to center, matching frame 1"
+  },
+  {
+    "id": "A11",
+    "name": "A11_standing_still",
+    "action": "Pikachu standing still. Frame 1: Standing upright, weight balanced, alert but calm\nFrame 2: Slight posture adjustment, weight shifting minimally\nFrame 3: Standing, tail swaying gently to one side\nFrame 4: Standing, ears adjusting slightly\nFrame 5: Standing, minor weight shift to other foot\nFrame 6: Standing, tail swaying gently to other side\nFrame 7: Standing, body settling back to center\nFrame 8: Standing upright again, matching frame 1"
+  },
+  {
+    "id": "A17",
+    "name": "A17_turn_left",
+    "action": "Pikachu turn left. Frame 1: Standing facing forward (south), neutral pose\nFrame 2: Beginning to rotate, body turning left, feet pivoting\nFrame 3: Mid-rotation, body at 90 degrees left (east), tail swinging\nFrame 4: Continuing rotation, body at 135 degrees, nearly facing left\nFrame 5: Nearly complete rotation, body almost facing left (west)\nFrame 6: Rotation complete, facing left, adjusting stance\nFrame 7: Settling into new facing direction, tail settling\nFrame 8: Standing facing left, calm and stable"
+  },
+  {
+    "id": "A18",
+    "name": "A18_turn_right",
+    "action": "Pikachu turn right. Frame 1: Standing facing forward (south), neutral pose\nFrame 2: Beginning to rotate, body turning right, feet pivoting\nFrame 3: Mid-rotation, body at 90 degrees right (west), tail swinging\nFrame 4: Continuing rotation, body at 135 degrees, nearly facing right\nFrame 5: Nearly complete rotation, body almost facing right (east)\nFrame 6: Rotation complete, facing right, adjusting stance\nFrame 7: Settling into new facing direction, tail settling\nFrame 8: Standing facing right, calm and stable"
+  },
+  {
+    "id": "A19",
+    "name": "A19_look_back",
+    "action": "Pikachu look back. Frame 1: Standing facing forward, head neutral\nFrame 2: Head beginning to turn to look back over shoulder\nFrame 3: Head turned partway, eyes looking backward\nFrame 4: Head fully turned, looking directly behind, body still forward\nFrame 5: Head still turned back, noticing something\nFrame 6: Head beginning to turn back to forward\nFrame 7: Head nearly back to forward position\nFrame 8: Head fully forward again, neutral standing"
+  },
+  {
+    "id": "A20",
+    "name": "A20_curious_look_around",
+    "action": "Pikachu curious look around. Frame 1: Standing, head turning to look left, curious expression\nFrame 2: Head fully left, eyes scanning, ears perked\nFrame 3: Head returning to center, still alert\nFrame 4: Head turning to look right, curious expression\nFrame 5: Head fully right, eyes scanning, ears perked\nFrame 6: Head returning to center, alert and curious\nFrame 7: Head tilting up slightly, looking upward\nFrame 8: Head back to center, neutral curious pose, matching frame 1"
+  },
+  {
+    "id": "A21",
+    "name": "A21_jump_crouch",
+    "action": "Pikachu jump crouch. Frame 1: Standing upright, preparing to jump\nFrame 2: Beginning to crouch, knees bending, body lowering\nFrame 3: Deeper crouch, body compressed, arms back\nFrame 4: Full crouch, body at lowest point, muscles tensed\nFrame 5: Beginning to spring upward, legs extending\nFrame 6: Legs fully extending, body launching upward\nFrame 7: Rising rapidly, body stretching upward\nFrame 8: At peak pre-jump extension, transitioning to airborne"
+  },
+  {
+    "id": "A24",
+    "name": "A24_jump_rising",
+    "action": "Pikachu jump rising. Frame 1: Just left ground, body extending upward, legs stretching\nFrame 2: Rising, body vertical, arms rising, tail trailing down\nFrame 3: Mid-rise, body at half height, momentum carrying up\nFrame 4: Still rising, body beginning to slow ascent\nFrame 5: Near peak, body almost at maximum height\nFrame 6: At peak, body momentarily stationary at top\nFrame 7: Beginning to transition to descent\nFrame 8: Starting to fall, body preparing for downward phase"
+  },
+  {
+    "id": "A25",
+    "name": "A25_airborne_hover",
+    "action": "Pikachu airborne hover. Frame 1: At jump peak, body suspended at maximum height\nFrame 2: Body floating, limbs relaxed in air, tail drifting\nFrame 3: Still at peak, slight body rotation, ears floating\nFrame 4: Peak hover, body weightless, limbs spread\nFrame 5: Beginning to feel gravity, slight downward drift\nFrame 6: Body starting to descend slowly\nFrame 7: Descent beginning, body preparing to fall\nFrame 8: Transitioning to full descent phase"
+  },
+  {
+    "id": "A26",
+    "name": "A26_jump_falling",
+    "action": "Pikachu jump falling. Frame 1: Beginning to fall, body descending from peak\nFrame 2: Falling, body vertical, arms out, tail streaming up\nFrame 3: Mid-fall, accelerating downward, body stretching\nFrame 4: Falling faster, body streamlined, ears blowing back\nFrame 5: Near ground, body preparing for impact\nFrame 6: Close to ground, legs extending for landing\nFrame 7: About to touch ground, body bracing\nFrame 8: Feet touching ground, impact beginning"
+  },
+  {
+    "id": "A28",
+    "name": "A28_landing_buffer",
+    "action": "Pikachu landing buffer. Frame 1: Just landed, knees bent, body low to ground\nFrame 2: Recovering from impact, body rising slightly\nFrame 3: Knees extending, body rising further\nFrame 4: Nearly upright, slight wobble from impact\nFrame 5: Stabilizing, body centered and balanced\nFrame 6: Posture solid, body fully recovered\nFrame 7: Standing calm, breathing normally\nFrame 8: Fully recovered, neutral standing pose"
+  },
+  {
+    "id": "A29",
+    "name": "A29_lose_balance",
+    "action": "Pikachu lose balance. Frame 1: Standing, suddenly losing balance, body tilting\nFrame 2: Body tilting further, arms flailing for balance\nFrame 3: Unable to recover, body falling sideways\nFrame 4: Mid-fall, body at 45 degrees, arms outstretched\nFrame 5: Nearly falling, body at 70 degrees, close to ground\nFrame 6: About to hit ground, body nearly horizontal\nFrame 7: Impact with ground, body sprawled\nFrame 8: Lying on ground, dazed from fall"
+  },
+  {
+    "id": "A30",
+    "name": "A30_fall_get_up",
+    "action": "Pikachu fall get up. Frame 1: Lying on ground, sprawled after falling\nFrame 2: Beginning to push up, arms pushing against ground\nFrame 3: Rolling body upright, transitioning from lying to sitting\nFrame 4: Sitting position, preparing to stand\nFrame 5: Beginning to stand, legs pushing, body rising\nFrame 6: Half standing, body at mid-height, balancing\nFrame 7: Nearly upright, legs straightening, body stabilizing\nFrame 8: Standing upright, fully recovered and composed"
+  },
+  {
+    "id": "A32",
+    "name": "A32_very_excited",
+    "action": "Pikachu very excited. Frame 1: Standing, suddenly becoming excited, eyes widening\nFrame 2: Excitement building, body bouncing, arms up\nFrame 3: Full excitement, jumping up, cheeks sparking\nFrame 4: At peak excitement jump, body airborne with joy\nFrame 5: Landing from excitement jump, still buzzing\nFrame 6: Bouncing again, tail wagging furiously\nFrame 7: Excitement beginning to settle\nFrame 8: Standing, still happy but calming down"
+  },
+  {
+    "id": "A34",
+    "name": "A34_pout",
+    "action": "Pikachu pout. Frame 1: Standing, beginning to pout, lower lip extending\nFrame 2: Full pout, eyes looking up pleadingly, cheeks puffed\nFrame 3: Pout deepening, body turning away slightly\nFrame 4: Looking back over shoulder with pout, seeking sympathy\nFrame 5: Pout continuing, head tilting, eyes watery\nFrame 6: Beginning to soften, pout easing\nFrame 7: Pout nearly gone, expression normalizing\nFrame 8: Standing neutral, pout resolved"
+  },
+  {
+    "id": "A38",
+    "name": "A38_shy_look_down",
+    "action": "Pikachu shy look down. Frame 1: Standing, becoming shy, head beginning to lower\nFrame 2: Head lowering, eyes averting, cheeks blushing\nFrame 3: Full shy pose, head down, eyes to side, body turning\nFrame 4: Shy pose continuing, one foot scratching ground nervously\nFrame 5: Still shy, peeking up briefly then looking down again\nFrame 6: Beginning to overcome shyness, head rising slightly\nFrame 7: Nearly recovered, head mostly up, blush fading\nFrame 8: Standing neutral, shyness resolved"
+  },
+  {
+    "id": "A39",
+    "name": "A39_bored_stare",
+    "action": "Pikachu bored stare. Frame 1: Standing, bored expression, eyes half-lidded, body slumped\nFrame 2: Boredom deepening, head tilting, sighing\nFrame 3: Full bored pose, staring blankly, tail limp\nFrame 4: Shifting weight boredly, still staring\nFrame 5: Bored, scratching side absentmindedly\nFrame 6: Still bored, head resting on paw\nFrame 7: Boredom continuing, eyes drooping\nFrame 8: Back to bored standing, matching frame 1"
+  },
+  {
+    "id": "A41",
+    "name": "A41_find_food",
+    "action": "Pikachu find food. Frame 1: Standing, suddenly noticing something, ears perking up\nFrame 2: Spotting food, eyes widening with interest\nFrame 3: Excited recognition, body leaning toward food\nFrame 4: Pointing at food, tail wagging with excitement\nFrame 5: Looking at food eagerly, mouth slightly open\nFrame 6: Beginning to move toward food, body leaning forward\nFrame 7: Excited approach, happy expression\nFrame 8: Near food, ready to investigate further"
+  },
+  {
+    "id": "A42",
+    "name": "A42_approach_food",
+    "action": "Pikachu approach food. Frame 1: Standing, looking at food from distance\nFrame 2: Beginning to walk toward food, curious expression\nFrame 3: Walking closer, sniffing, ears forward\nFrame 4: Nearly at food, leaning down to inspect\nFrame 5: Right next to food, examining closely\nFrame 6: Confirming it is food, happy recognition\nFrame 7: Preparing to eat, sitting down near food\nFrame 8: Seated next to food, ready to eat"
+  },
+  {
+    "id": "A45",
+    "name": "A45_chewing",
+    "action": "Pikachu chewing. Frame 1: Sitting, food in mouth, beginning to chew\nFrame 2: Chewing, jaw moving side to side, cheeks puffed\nFrame 3: Full chew, mouth working on food\nFrame 4: Chewing continuing, eyes focused on eating\nFrame 5: Chewing, jaw moving other direction\nFrame 6: Still chewing, cheeks full\nFrame 7: Nearly done chewing, food breaking down\nFrame 8: Ready to swallow, back to frame 1"
+  },
+  {
+    "id": "A46",
+    "name": "A46_full_satisfied",
+    "action": "Pikachu full satisfied. Frame 1: Sitting, finishing last bite, content expression\nFrame 2: Swallowing final bite, satisfied sigh\nFrame 3: Full and happy, patting belly with satisfaction\nFrame 4: Leaning back, enjoying fullness, eyes closed in bliss\nFrame 5: Rubbing belly, very satisfied\nFrame 6: Beginning to relax, body settling comfortably\nFrame 7: Content and calm, enjoying post-meal peace\nFrame 8: Standing up slowly, satisfied and happy"
+  },
+  {
+    "id": "A47",
+    "name": "A47_drinking",
+    "action": "Pikachu drinking. Frame 1: Sitting near water bowl, leaning down to drink\nFrame 2: Lapping water, tongue touching water surface\nFrame 3: Drinking, water being lapped up, eyes content\nFrame 4: Swallowing water, brief pause\nFrame 5: Lapping water again, continuing to drink\nFrame 6: Drinking steadily, enjoying the water\nFrame 7: Swallowing again, refreshing\nFrame 8: Continuing to drink, back to frame 1"
+  },
+  {
+    "id": "A48",
+    "name": "A48_burp",
+    "action": "Pikachu burp. Frame 1: Sitting, feeling a burp coming, hand to chest\nFrame 2: Burp beginning, body tensing, mouth preparing\nFrame 3: Full burp, mouth open, body jolting with the burp\nFrame 4: Burp peak, maximum expulsion, surprised by own burp\nFrame 5: Burp ending, body settling, embarrassed expression\nFrame 6: Recovering, hand still on chest, blushing\nFrame 7: Embarrassed, looking around to see if anyone noticed\nFrame 8: Composed again, slight smile at the funny moment"
+  },
+  {
+    "id": "A51",
+    "name": "A51_notice_user",
+    "action": "Pikachu notice user. Frame 1: Standing idle, suddenly perking up, ears rising\nFrame 2: Turning toward user, eyes widening with recognition\nFrame 3: Full attention on user, body oriented toward them\nFrame 4: Happy recognition, tail beginning to wag\nFrame 5: Excited, body leaning toward user\nFrame 6: Eager anticipation, preparing to approach\nFrame 7: Joy building, cheeks glowing slightly\nFrame 8: Fully attentive, ready to greet user"
+  },
+  {
+    "id": "A52",
+    "name": "A52_approach_user",
+    "action": "Pikachu approach user. Frame 1: Standing, beginning to walk toward user\nFrame 2: Walking forward, happy expression, tail wagging\nFrame 3: Mid-walk toward user, eager steps\nFrame 4: Nearly reaching user, body leaning forward\nFrame 5: Arriving near user, looking up happily\nFrame 6: Standing close to user, content\nFrame 7: Settling near user, relaxed and happy\nFrame 8: Standing beside user, calm and connected"
+  },
+  {
+    "id": "A55",
+    "name": "A55_petted_eyes_closed",
+    "action": "Pikachu petted eyes closed. Frame 1: Being petted, eyes beginning to close in bliss\nFrame 2: Eyes fully closed, expression of pure contentment\nFrame 3: Leaning into the petting, maximum bliss\nFrame 4: Slight purring vibration, body relaxed\nFrame 5: Still eyes closed, savoring the moment\nFrame 6: Beginning to open eyes slowly\nFrame 7: Eyes half open, still dreamy from petting\nFrame 8: Eyes fully open, happy and satisfied expression"
+  },
+  {
+    "id": "A56",
+    "name": "A56_ear_touched",
+    "action": "Pikachu ear touched. Frame 1: Standing, ear suddenly touched, slight startle\nFrame 2: Ear being touched, body tensing slightly\nFrame 3: Adjusting to the touch, ear twitching\nFrame 4: Accepting the touch, expression softening\nFrame 5: Ear relaxing under the touch\nFrame 6: Beginning to enjoy the ear touch\nFrame 7: Ear settling, comfortable with touch\nFrame 8: Standing, ear touch accepted, calm"
+  },
+  {
+    "id": "A57",
+    "name": "A57_tail_touched",
+    "action": "Pikachu tail touched. Frame 1: Standing, tail suddenly touched, body startling\nFrame 2: Tail being held, body turning to look back\nFrame 3: Surprised expression, tail twitching\nFrame 4: Considering the tail touch, expression changing\nFrame 5: Accepting the touch, tail relaxing\nFrame 6: Beginning to enjoy tail being held\nFrame 7: Tail comfortable, body relaxing\nFrame 8: Standing, tail touch accepted, calm"
+  },
+  {
+    "id": "A58",
+    "name": "A58_tickled",
+    "action": "Pikachu tickled. Frame 1: Being tickled, body squirming, laughing expression\nFrame 2: Full tickle reaction, body wriggling, mouth open laughing\nFrame 3: Trying to squirm away, still laughing\nFrame 4: Tickle continuing, body shaking with laughter\nFrame 5: Unable to escape, laughing helplessly\nFrame 6: Still being tickled, tears of laughter\nFrame 7: Squirming and laughing, body contorting\nFrame 8: Continuing tickle reaction, back to frame 1"
+  },
+  {
+    "id": "A59",
+    "name": "A59_cuddle_user",
+    "action": "Pikachu cuddle user. Frame 1: Standing near user, beginning to lean in\nFrame 2: Leaning against user, nuzzling with head\nFrame 3: Full cuddle, body pressed against user, eyes happy\nFrame 4: Rubbing cheek against user, affectionate\nFrame 5: Nuzzling deeper, tail wrapping around\nFrame 6: Content cuddle, eyes closed in bliss\nFrame 7: Savoring the closeness, gentle nuzzle\nFrame 8: Standing close, cuddle complete, happy"
+  },
+  {
+    "id": "A60",
+    "name": "A60_wave_goodbye",
+    "action": "Pikachu wave goodbye. Frame 1: Standing, noticing user leaving, ears dropping slightly\nFrame 2: Raising hand to wave, sad but accepting expression\nFrame 3: Full wave, hand up, waving side to side\nFrame 4: Continuing to wave, calling out goodbye\nFrame 5: Wave slowing, expression wistful\nFrame 6: Final wave, hand beginning to lower\nFrame 7: Hand down, watching user leave\nFrame 8: Standing alone, sad but hopeful for return"
+  },
+  {
+    "id": "A62",
+    "name": "A62_body_sway",
+    "action": "Pikachu body sway. Frame 1: Standing, beginning to sway left, playful expression\nFrame 2: Full left sway, body tilted, arms swinging\nFrame 3: Returning to center from left sway\nFrame 4: Swaying to the right, body tilting\nFrame 5: Full right sway, arms swinging other way\nFrame 6: Returning to center from right sway\nFrame 7: Beginning left sway again\nFrame 8: Full playful sway cycle, back to frame 1"
+  },
+  {
+    "id": "A63",
+    "name": "A63_chase_ball",
+    "action": "Pikachu chase ball. Frame 1: Running after ball, body low, eyes focused on ball\nFrame 2: Mid-chase, sprinting, paws reaching for ball\nFrame 3: Ball rolling ahead, Pikachu pursuing eagerly\nFrame 4: Near the ball, paws extending to grab\nFrame 5: Ball bouncing away, changing direction\nFrame 6: Adjusting pursuit, turning to follow ball\nFrame 7: Catching up to ball again\nFrame 8: Continuing chase, back to frame 1"
+  },
+  {
+    "id": "A64",
+    "name": "A64_bat_ball",
+    "action": "Pikachu bat ball. Frame 1: Standing near ball, paw raising to bat\nFrame 2: Paw swinging down toward ball\nFrame 3: Paw hitting ball, ball flying away\nFrame 4: Watching ball bounce away, excited\nFrame 5: Ball bouncing, Pikachu tracking it\nFrame 6: Preparing to chase the batted ball\nFrame 7: Starting to move toward ball\nFrame 8: Running after ball, play continuing"
+  },
+  {
+    "id": "A65",
+    "name": "A65_hug_toy",
+    "action": "Pikachu hug toy. Frame 1: Sitting, holding toy in arms, hugging tightly\nFrame 2: Squeezing toy, happy expression, eyes closed\nFrame 3: Adjusting grip on toy, still hugging\nFrame 4: Nuzzling toy against cheek, affectionate\nFrame 5: Toy hugged close, content expression\nFrame 6: Slight squeeze, enjoying the hug\nFrame 7: Relaxing grip slightly, still holding\nFrame 8: Hugging toy again, back to frame 1"
+  },
+  {
+    "id": "A66",
+    "name": "A66_happy_roll",
+    "action": "Pikachu happy roll. Frame 1: Standing, beginning to drop to ground for rolling\nFrame 2: Dropping down, body horizontal on ground\nFrame 3: Rolling to the right, body rotating, laughing\nFrame 4: Full roll, body completing rotation\nFrame 5: Rolling back to the left, continuing\nFrame 6: Completing another roll, still laughing\nFrame 7: Beginning to sit up from rolling\nFrame 8: Sitting up, dizzy but happy from rolling"
+  },
+  {
+    "id": "A67",
+    "name": "A67_chase_tail",
+    "action": "Pikachu chase tail. Frame 1: Standing, noticing tail, beginning to turn after it\nFrame 2: Turning to grab tail, body rotating\nFrame 3: Mid-spin, reaching for tail, tail just escaping\nFrame 4: Full spin, nearly catching tail\nFrame 5: Continuing to spin, tail still eluding\nFrame 6: Another rotation, getting dizzy\nFrame 7: Still chasing, wobbling slightly from dizziness\nFrame 8: Continuing tail chase, back to frame 1"
+  },
+  {
+    "id": "A68",
+    "name": "A68_pounce_ready",
+    "action": "Pikachu pounce ready. Frame 1: Standing, eyeing toy, preparing to pounce\nFrame 2: Beginning to crouch, body lowering\nFrame 3: Deep crouch, body compressed, eyes locked on toy\nFrame 4: Full pounce ready position, tail twitching\nFrame 5: Muscles tensing, about to spring\nFrame 6: Final adjustment before pounce\nFrame 7: Body at maximum tension, ready to launch\nFrame 8: Springing forward, pounce beginning"
+  },
+  {
+    "id": "A69",
+    "name": "A69_pounce",
+    "action": "Pikachu pounce. Frame 1: Launching from crouch, body extending forward\nFrame 2: Mid-pounce, body airborne, arms reaching for toy\nFrame 3: At peak of pounce, body stretched, paws forward\nFrame 4: Beginning to descend toward toy\nFrame 5: Paws contacting toy, grabbing it\nFrame 6: Landing with toy, body compressing on impact\nFrame 7: Holding toy triumphantly, happy expression\nFrame 8: Standing with captured toy, proud"
+  },
+  {
+    "id": "A70",
+    "name": "A70_play_tired_sit",
+    "action": "Pikachu play tired sit. Frame 1: Standing, looking tired from play, panting\nFrame 2: Beginning to sit down, body lowering wearily\nFrame 3: Sitting, breathing heavily, tired but happy\nFrame 4: Sitting, catching breath, satisfied from play\nFrame 5: Breathing normalizing, relaxing\nFrame 6: Sitting peacefully, play energy spent\nFrame 7: Resting contentedly, slight smile\nFrame 8: Sitting calmly, rested and content"
+  },
+  {
+    "id": "A72",
+    "name": "A72_groom_ears",
+    "action": "Pikachu groom ears. Frame 1: Standing, paw reaching up to ear\nFrame 2: Paw grooming left ear, smoothing it\nFrame 3: Left ear groomed, reaching for right ear\nFrame 4: Paw grooming right ear, adjusting position\nFrame 5: Both ears groomed, checking in reflection\nFrame 6: Making minor adjustments to ears\nFrame 7: Ears properly positioned, satisfied\nFrame 8: Standing with clean, well-groomed ears"
+  },
+  {
+    "id": "A73",
+    "name": "A73_shake_body",
+    "action": "Pikachu shake body. Frame 1: Standing, beginning to shake, body tensing\nFrame 2: Shake starting, body vibrating, fur rippling\nFrame 3: Full shake, body shaking vigorously side to side\nFrame 4: Shake continuing, fur flying, ears flapping\nFrame 5: Shake at maximum, entire body oscillating\nFrame 6: Shake beginning to slow\nFrame 7: Shake ending, body settling\nFrame 8: Standing, fur clean and settled, satisfied"
+  },
+  {
+    "id": "A74",
+    "name": "A74_light_scratch",
+    "action": "Pikachu light scratch. Frame 1: Standing, feeling an itch, reaching to scratch\nFrame 2: Paw scratching side, relieved expression\nFrame 3: Continuing to scratch, finding the itchy spot\nFrame 4: Scratching more vigorously, satisfied\nFrame 5: Itch relieved, paw lowering\nFrame 6: Checking if itch is gone\nFrame 7: All clear, no more itch\nFrame 8: Standing, itch resolved, comfortable"
+  },
+  {
+    "id": "A76",
+    "name": "A76_lie_down",
+    "action": "Pikachu lie down. Frame 1: Standing, very sleepy, beginning to lie down\nFrame 2: Front legs folding, body lowering to ground\nFrame 3: Body halfway down, front legs folded under\nFrame 4: Body nearly on ground, hind legs folding\nFrame 5: Body fully on ground, lying on stomach\nFrame 6: Adjusting position, getting comfortable\nFrame 7: Settling into sleeping position\nFrame 8: Lying down comfortably, ready to sleep"
+  },
+  {
+    "id": "A78",
+    "name": "A78_sleep_breathing",
+    "action": "Pikachu sleep breathing. Frame 1: Sleeping, body at rest, gentle breathing\nFrame 2: Inhale, body slightly expanding, sleeping peacefully\nFrame 3: Full inhale, body at maximum expansion while asleep\nFrame 4: Beginning to exhale, body settling\nFrame 5: Full exhale, body at rest, deeply asleep\nFrame 6: Beginning to inhale again\nFrame 7: Mid inhale, body expanding gently\nFrame 8: Near full inhale, back to frame 1"
+  },
+  {
+    "id": "A79",
+    "name": "A79_sleep_ear_twitch",
+    "action": "Pikachu sleep ear twitch. Frame 1: Sleeping peacefully, ears relaxed\nFrame 2: Sleeping, one ear beginning to twitch\nFrame 3: Ear fully twitched, reacting to dream or sound\nFrame 4: Ear relaxing back, still sleeping\nFrame 5: Sleeping peacefully again, ears calm\nFrame 6: Other ear beginning to twitch\nFrame 7: Other ear fully twitched\nFrame 8: Ear relaxing, back to peaceful sleep, frame 1"
+  },
+  {
+    "id": "A80",
+    "name": "A80_wake_up",
+    "action": "Pikachu wake up. Frame 1: Sleeping curled up, beginning to stir\nFrame 2: Eyes beginning to open, body uncurling slightly\nFrame 3: Stretching while still lying down, eyes half open\nFrame 4: Beginning to sit up, body rising from curled position\nFrame 5: Sitting up, eyes fully open, yawning\nFrame 6: Stretching arms up, fully awake\nFrame 7: Standing up, stretching legs\nFrame 8: Standing fully awake, alert and ready"
+  },
+  {
+    "id": "A81",
+    "name": "A81_hear_turn_head",
+    "action": "Pikachu hear turn head. Frame 1: Standing, suddenly hearing a sound, ears perking\nFrame 2: Head beginning to turn toward sound source\nFrame 3: Head turned partway, listening intently\nFrame 4: Head fully turned toward sound, ears forward\nFrame 5: Identifying the sound, expression changing\nFrame 6: Head beginning to turn back\nFrame 7: Head nearly back to forward\nFrame 8: Head forward again, alert but calm"
+  },
+  {
+    "id": "A82",
+    "name": "A82_hear_ears_up",
+    "action": "Pikachu hear ears up. Frame 1: Standing, ears at neutral, suddenly hearing something\nFrame 2: Ears beginning to rise and point toward sound\nFrame 3: Ears at full alert, standing straight up\nFrame 4: Ears forward, listening intently, body tense\nFrame 5: Continuing to listen, ears adjusting slightly\nFrame 6: Sound identified, ears beginning to relax\nFrame 7: Ears lowering slightly, tension easing\nFrame 8: Ears back to neutral, alert but relaxed"
+  },
+  {
+    "id": "A83",
+    "name": "A83_discover_object",
+    "action": "Pikachu discover object. Frame 1: Standing, noticing something new, eyes widening\nFrame 2: Looking at object with curiosity, head tilting\nFrame 3: Approaching cautiously, examining from distance\nFrame 4: Leaning closer to inspect, ears forward\nFrame 5: Sniffing or examining object closely\nFrame 6: Reacting to object, expression changing\nFrame 7: Deciding about object, accepting or wary\nFrame 8: Standing near object, curious but cautious"
+  },
+  {
+    "id": "A84",
+    "name": "A84_curious_approach",
+    "action": "Pikachu curious approach. Frame 1: Standing at distance from object, curious\nFrame 2: Beginning to approach, cautious steps\nFrame 3: Walking closer, examining object\nFrame 4: Nearly at object, leaning in to inspect\nFrame 5: Right next to object, sniffing or touching\nFrame 6: Investigating object, poking with paw\nFrame 7: Object investigated, understanding it\nFrame 8: Standing near object, curiosity satisfied"
+  },
+  {
+    "id": "A85",
+    "name": "A85_startled_by_sound",
+    "action": "Pikachu startled by sound. Frame 1: Standing calmly, suddenly hearing loud sound\nFrame 2: Startle reaction, body jumping, eyes wide\nFrame 3: Full startle, body tense, ears flat, tail puffed\nFrame 4: Looking around frantically for source\nFrame 5: Identifying sound source, beginning to calm\nFrame 6: Calming down, body relaxing slightly\nFrame 7: Nearly recovered from startle\nFrame 8: Standing, alert but recovering from scare"
+  },
+  {
+    "id": "A86",
+    "name": "A86_feel_wind",
+    "action": "Pikachu feel wind. Frame 1: Standing, wind beginning to blow, fur ruffling\nFrame 2: Wind blowing, ears blowing back, eyes squinting\nFrame 3: Full wind effect, fur flowing, tail blowing\nFrame 4: Enjoying the breeze, eyes closed, peaceful\nFrame 5: Wind continuing, body leaning slightly into wind\nFrame 6: Wind shifting direction, fur ruffling differently\nFrame 7: Still windy, ears adjusting\nFrame 8: Wind steady, back to frame 1"
+  },
+  {
+    "id": "A87",
+    "name": "A87_rain_drop_hit",
+    "action": "Pikachu rain drop hit. Frame 1: Standing, first raindrop hitting, surprised\nFrame 2: Looking up at sky, more raindrops falling\nFrame 3: Raindrop on nose, shaking head\nFrame 4: More rain falling, beginning to seek shelter\nFrame 5: Moving quickly to find cover\nFrame 6: Under shelter, shaking off rain\nFrame 7: Drying off, shaking body\nFrame 8: Standing under cover, watching rain"
+  },
+  {
+    "id": "A88",
+    "name": "A88_cold_shiver",
+    "action": "Pikachu cold shiver. Frame 1: Standing, feeling cold, body beginning to shiver\nFrame 2: Shivering, body trembling, arms close to body\nFrame 3: Full shiver, body shaking, ears flat, tail tucked\nFrame 4: Shiver continuing, hugging self for warmth\nFrame 5: Still shivering, looking for warmth\nFrame 6: Shiver slightly subsiding, still cold\nFrame 7: Trembling continues, seeking shelter\nFrame 8: Back to cold shiver, matching frame 1"
+  },
+  {
+    "id": "A89",
+    "name": "A89_hot_pant",
+    "action": "Pikachu hot pant. Frame 1: Standing, feeling hot, mouth beginning to open for panting\nFrame 2: Panting, tongue out, body slightly drooped\nFrame 3: Full pant, mouth wide, breathing rapidly\nFrame 4: Panting continuing, seeking shade\nFrame 5: Still panting, body low to ground\nFrame 6: Panting, tongue lolling, eyes tired\nFrame 7: Panting slightly slowing\nFrame 8: Back to panting, matching frame 1"
+  },
+  {
+    "id": "A90",
+    "name": "A90_look_out_window",
+    "action": "Pikachu look out window. Frame 1: Standing at window, looking out, curious expression\nFrame 2: Leaning closer to window, watching intently\nFrame 3: Seeing something interesting, ears perking\nFrame 4: Pressing closer to window, excited\nFrame 5: Watching movement outside, tracking\nFrame 6: Leaning back slightly, thoughtful\nFrame 7: Still watching, peaceful observation\nFrame 8: Continuing to watch, back to frame 1"
+  },
+  {
+    "id": "A91",
+    "name": "A91_cheek_glow",
+    "action": "Pikachu cheek glow. Frame 1: Standing, cheeks beginning to glow faintly with electric energy\nFrame 2: Cheek glow intensifying, small sparks visible\nFrame 3: Full cheek glow, red circles shining with electric light\nFrame 4: Glow at peak, tiny sparks emanating\nFrame 5: Glow beginning to dim slightly\nFrame 6: Cheeks still glowing, energy pulsing\nFrame 7: Glow fluctuating, electric energy flowing\nFrame 8: Back to faint cheek glow, matching frame 1"
+  },
+  {
+    "id": "A92",
+    "name": "A92_small_discharge",
+    "action": "Pikachu small discharge. Frame 1: Standing, cheeks beginning to charge with electricity\nFrame 2: Cheeks glowing brighter, sparks building up\nFrame 3: Small discharge, tiny bolt of electricity from cheeks\nFrame 4: Discharge continuing, sparks flying from cheeks\nFrame 5: Discharge ending, sparks fading\nFrame 6: Cheeks still glowing faintly, residual energy\nFrame 7: Energy dissipating, glow dimming\nFrame 8: Standing, discharge complete, cheeks normal"
+  },
+  {
+    "id": "A93",
+    "name": "A93_energy_gather",
+    "action": "Pikachu energy gather. Frame 1: Standing, beginning to gather energy, body tensing\nFrame 2: Energy flowing, cheeks glowing, body vibrating\nFrame 3: Energy concentrating, sparks surrounding body\nFrame 4: Full energy gathering, electric aura visible\nFrame 5: Energy at peak, body surrounded by electricity\nFrame 6: Maintaining energy concentration\nFrame 7: Energy stabilizing, ready to release\nFrame 8: Fully charged, body tense with electric power"
+  },
+  {
+    "id": "A94",
+    "name": "A94_excited_spark",
+    "action": "Pikachu excited spark. Frame 1: Standing excited, sparks beginning to flash from cheeks\nFrame 2: More sparks flying, excitement building\nFrame 3: Full spark display, multiple electric flashes\nFrame 4: Sparks crackling around body, very excited\nFrame 5: Sparks continuing, cheeks blazing\nFrame 6: Excitement peaking, maximum spark output\nFrame 7: Sparks beginning to subside\nFrame 8: Standing, sparks fading, still excited"
+  },
+  {
+    "id": "A95",
+    "name": "A95_small_thunder",
+    "action": "Pikachu small thunder. Frame 1: Standing, fully charged, preparing to release\nFrame 2: Body tensing, energy concentrating for release\nFrame 3: Releasing small thunder bolt from cheeks\nFrame 4: Electric bolt flying forward, body straining\nFrame 5: Bolt released, body recovering from exertion\nFrame 6: Residual sparks dissipating from cheeks\nFrame 7: Energy draining, body relaxing\nFrame 8: Standing, electric attack complete, slightly tired"
+  },
+  {
+    "id": "A96",
+    "name": "A96_after_shock_wobble",
+    "action": "Pikachu after shock wobble. Frame 1: Just released electricity, body wobbling unsteadily\nFrame 2: Wobbling, trying to regain balance\nFrame 3: Still unsteady, body swaying, sparks residual\nFrame 4: Beginning to stabilize, body centering\nFrame 5: Nearly stable, slight wobble remains\nFrame 6: Almost recovered, only minor swaying\nFrame 7: Stabilizing, body nearly still\nFrame 8: Standing steady, fully recovered from shock"
+  },
+  {
+    "id": "A97",
+    "name": "A97_energy_depleted",
+    "action": "Pikachu energy depleted. Frame 1: Standing, energy depleted, body drooping\nFrame 2: Very tired, knees buckling slightly\nFrame 3: Nearly collapsing from exhaustion, body very low\nFrame 4: Catching self, preventing fall, very weak\nFrame 5: Sitting down heavily, too tired to stand\nFrame 6: Sitting, breathing heavily, energy gone\nFrame 7: Beginning to recover slightly, still very tired\nFrame 8: Sitting, exhausted but stable, needing rest"
+  },
+  {
+    "id": "A98",
+    "name": "A98_fur_stand_up",
+    "action": "Pikachu fur stand up. Frame 1: Standing, suddenly frightened, fur beginning to stand up\nFrame 2: Fur rising, body puffing up, tail fluffing\nFrame 3: Full fur standing, body at maximum puff, looks bigger\nFrame 4: Fur fully erect, startled expression, ears flat\nFrame 5: Still puffed up, looking around nervously\nFrame 6: Beginning to calm, fur slowly settling\nFrame 7: Fur nearly flat, body returning to normal size\nFrame 8: Standing, fur normal, recovering from fright"
+  },
+  {
+    "id": "A99",
+    "name": "A99_full_celebration",
+    "action": "Pikachu full celebration. Frame 1: Standing, overcome with joy, body beginning to celebrate\nFrame 2: Jumping up with happiness, arms raised, cheeks sparking\nFrame 3: Full celebration jump, body airborne, electricity surrounding\nFrame 4: Landing, bouncing again, sparks flying joyfully\nFrame 5: Spinning with joy, electric aura, tail wagging\nFrame 6: Jumping higher, maximum celebration, cheeks blazing\nFrame 7: Beginning to settle from celebration\nFrame 8: Standing, happy and satisfied, celebration complete"
+  },
+  {
+    "id": "A100",
+    "name": "A100_return_to_idle",
+    "action": "Pikachu return to idle. Frame 1: Standing, transitioning from previous action, calming down\nFrame 2: Body settling, breathing normalizing\nFrame 3: Posture adjusting to neutral standing\nFrame 4: Ears settling to neutral position\nFrame 5: Tail settling to neutral position\nFrame 6: Expression normalizing to calm\nFrame 7: Body fully relaxed, nearly idle\nFrame 8: Standing in natural idle pose, fully at rest"
+  }
+]

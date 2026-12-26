@@ -1,0 +1,43 @@
+Create a production-ready 2D animated sprite sheet of the exact
+same Pikachu character shown in the supplied master reference.
+
+ACTION: 失去平衡 (A29_lose_balance)
+
+ACTION DESCRIPTION:
+Pikachu losing balance and beginning to fall
+
+ANIMATION SEQUENCE:
+Frame 1: Standing, suddenly losing balance, body tilting
+Frame 2: Body tilting further, arms flailing for balance
+Frame 3: Unable to recover, body falling sideways
+Frame 4: Mid-fall, body at 45 degrees, arms outstretched
+Frame 5: Nearly falling, body at 70 degrees, close to ground
+Frame 6: About to hit ground, body nearly horizontal
+Frame 7: Impact with ground, body sprawled
+Frame 8: Lying on ground, dazed from fall
+
+CHARACTER CONSISTENCY:
+Preserve the exact same character proportions, face, eyes,
+cheeks, ears, tail, colors and silhouette in every frame.
+
+STYLE:
+High-quality polished 2D cartoon game character.
+Clean outlines, appealing expressions, smooth animation,
+consistent anatomy and professional game sprite artwork.
+
+LAYOUT:
+4 columns x 2 rows.
+8 equally sized frames.
+Transparent RGBA background.
+Each frame contains one complete character.
+Fixed camera, fixed scale and consistent ground baseline.
+Read frames from left to right, top to bottom.
+
+Do not add text, labels, borders, watermarks,
+background scenery or additional characters.
+
+NEGATIVE:
+No character redesign, no proportion changes, no extra limbs,
+no duplicated body parts, no inconsistent colors,
+no cropped ears, no cropped tail, no frame overlap,
+no perspective changes, no camera movement.

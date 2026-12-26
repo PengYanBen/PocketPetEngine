@@ -1,0 +1,43 @@
+Create a production-ready 2D animated sprite sheet of the exact
+same Pikachu character shown in the supplied master reference.
+
+ACTION: 被触碰尾巴 (A57_tail_touched)
+
+ACTION DESCRIPTION:
+Pikachu reacting to having its tail touched
+
+ANIMATION SEQUENCE:
+Frame 1: Standing, tail suddenly touched, body startling
+Frame 2: Tail being held, body turning to look back
+Frame 3: Surprised expression, tail twitching
+Frame 4: Considering the tail touch, expression changing
+Frame 5: Accepting the touch, tail relaxing
+Frame 6: Beginning to enjoy tail being held
+Frame 7: Tail comfortable, body relaxing
+Frame 8: Standing, tail touch accepted, calm
+
+CHARACTER CONSISTENCY:
+Preserve the exact same character proportions, face, eyes,
+cheeks, ears, tail, colors and silhouette in every frame.
+
+STYLE:
+High-quality polished 2D cartoon game character.
+Clean outlines, appealing expressions, smooth animation,
+consistent anatomy and professional game sprite artwork.
+
+LAYOUT:
+4 columns x 2 rows.
+8 equally sized frames.
+Transparent RGBA background.
+Each frame contains one complete character.
+Fixed camera, fixed scale and consistent ground baseline.
+Read frames from left to right, top to bottom.
+
+Do not add text, labels, borders, watermarks,
+background scenery or additional characters.
+
+NEGATIVE:
+No character redesign, no proportion changes, no extra limbs,
+no duplicated body parts, no inconsistent colors,
+no cropped ears, no cropped tail, no frame overlap,
+no perspective changes, no camera movement.

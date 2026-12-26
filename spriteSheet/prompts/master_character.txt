@@ -1,0 +1,34 @@
+Create a production-ready 2D pixel art character reference sheet of Pikachu.
+
+CHARACTER: Pikachu — the iconic Electric-type Pokemon.
+
+APPEARANCE:
+- Classic bright yellow fur covering entire body
+- Red circle cheek pouches on both sides of face
+- Black tips on long pointed ears
+- Lightning bolt-shaped tail with brown base
+- Round chubby body with short stubby arms and legs
+- Small black eyes with white shine highlights
+- Cute rounded snout with small mouth
+- Compact proportions: large head, small body
+
+STYLE:
+- High-quality polished 2D cartoon pixel art
+- Clean black outlines
+- Appealing cute expression
+- Professional game sprite artwork
+- Consistent anatomy
+
+POSE:
+- Standing facing forward (south view)
+- Neutral idle pose
+- Full body visible and centered
+
+BACKGROUND:
+- Transparent RGBA background
+- No scenery, no text, no labels
+
+SIZE:
+- 128 x 128 pixels
+- Character centered in frame
+- Feet at consistent ground baseline

@@ -1,0 +1,43 @@
+Create a production-ready 2D animated sprite sheet of the exact
+same Pikachu character shown in the supplied master reference.
+
+ACTION: 用爪子擦脸 (A71_wipe_face)
+
+ACTION DESCRIPTION:
+Pikachu wiping its face with its paw
+
+ANIMATION SEQUENCE:
+Frame 1: Standing, raising paw to face
+Frame 2: Paw touching face, beginning to wipe
+Frame 3: Wiping across face, cleaning
+Frame 4: Paw moving across face, thorough cleaning
+Frame 5: Switching to other paw, wiping other side
+Frame 6: Other paw wiping face
+Frame 7: Finishing wiping, paw lowering
+Frame 8: Face clean, standing with satisfied expression
+
+CHARACTER CONSISTENCY:
+Preserve the exact same character proportions, face, eyes,
+cheeks, ears, tail, colors and silhouette in every frame.
+
+STYLE:
+High-quality polished 2D cartoon game character.
+Clean outlines, appealing expressions, smooth animation,
+consistent anatomy and professional game sprite artwork.
+
+LAYOUT:
+4 columns x 2 rows.
+8 equally sized frames.
+Transparent RGBA background.
+Each frame contains one complete character.
+Fixed camera, fixed scale and consistent ground baseline.
+Read frames from left to right, top to bottom.
+
+Do not add text, labels, borders, watermarks,
+background scenery or additional characters.
+
+NEGATIVE:
+No character redesign, no proportion changes, no extra limbs,
+no duplicated body parts, no inconsistent colors,
+no cropped ears, no cropped tail, no frame overlap,
+no perspective changes, no camera movement.

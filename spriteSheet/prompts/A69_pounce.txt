@@ -1,0 +1,43 @@
+Create a production-ready 2D animated sprite sheet of the exact
+same Pikachu character shown in the supplied master reference.
+
+ACTION: 扑向玩具 (A69_pounce)
+
+ACTION DESCRIPTION:
+Pikachu pouncing on a toy
+
+ANIMATION SEQUENCE:
+Frame 1: Launching from crouch, body extending forward
+Frame 2: Mid-pounce, body airborne, arms reaching for toy
+Frame 3: At peak of pounce, body stretched, paws forward
+Frame 4: Beginning to descend toward toy
+Frame 5: Paws contacting toy, grabbing it
+Frame 6: Landing with toy, body compressing on impact
+Frame 7: Holding toy triumphantly, happy expression
+Frame 8: Standing with captured toy, proud
+
+CHARACTER CONSISTENCY:
+Preserve the exact same character proportions, face, eyes,
+cheeks, ears, tail, colors and silhouette in every frame.
+
+STYLE:
+High-quality polished 2D cartoon game character.
+Clean outlines, appealing expressions, smooth animation,
+consistent anatomy and professional game sprite artwork.
+
+LAYOUT:
+4 columns x 2 rows.
+8 equally sized frames.
+Transparent RGBA background.
+Each frame contains one complete character.
+Fixed camera, fixed scale and consistent ground baseline.
+Read frames from left to right, top to bottom.
+
+Do not add text, labels, borders, watermarks,
+background scenery or additional characters.
+
+NEGATIVE:
+No character redesign, no proportion changes, no extra limbs,
+no duplicated body parts, no inconsistent colors,
+no cropped ears, no cropped tail, no frame overlap,
+no perspective changes, no camera movement.
