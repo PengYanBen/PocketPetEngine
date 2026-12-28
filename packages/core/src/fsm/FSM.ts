@@ -122,6 +122,27 @@ export class FSM {
       PetBehavior.SCARED, PetBehavior.JUMP, PetBehavior.CHASE_FOOD, PetBehavior.DIZZY,
       PetBehavior.SLIDE_LEFT, PetBehavior.SLIDE_RIGHT, PetBehavior.ROLL_LEFT,
     ]));
+
+    // Newer behaviors (CLING / HURT / FALL_DOWN): allow entry from any active state,
+    // then define their own outgoing transitions.
+    for (const rules of this.transitionRules.values()) {
+      rules.add(PetBehavior.CLING);
+      rules.add(PetBehavior.HURT);
+      rules.add(PetBehavior.FALL_DOWN);
+    }
+    this.transitionRules.set(PetBehavior.CLING, new Set([
+      PetBehavior.IDLE, PetBehavior.WALK, PetBehavior.RUN, PetBehavior.LOOK_AROUND,
+      PetBehavior.SCARED, PetBehavior.JUMP, PetBehavior.CHASE_FOOD, PetBehavior.DIZZY,
+      PetBehavior.SLIDE_LEFT, PetBehavior.SLIDE_RIGHT,
+      PetBehavior.ROLL_LEFT, PetBehavior.ROLL_RIGHT,
+      PetBehavior.HURT, PetBehavior.FALL_DOWN,
+    ]));
+    this.transitionRules.set(PetBehavior.HURT, new Set([
+      PetBehavior.IDLE, PetBehavior.DIZZY, PetBehavior.ANGRY,
+    ]));
+    this.transitionRules.set(PetBehavior.FALL_DOWN, new Set([
+      PetBehavior.IDLE, PetBehavior.DIZZY, PetBehavior.ANGRY,
+    ]));
   }
 
   get currentState(): PetBehavior {

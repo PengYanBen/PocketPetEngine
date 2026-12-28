@@ -5,6 +5,11 @@ import type { PetStats, PetPersonality, ContactSurfaceInfo } from '@pocket-pet/s
 const WALK_SPEED = 40;
 const RUN_SPEED = 100;
 
+// Grip/brace slide-speed caps (px/s).
+// BRACE = 'crouch & grip, slowly slipping down'; CLING = 'hold on, almost no slide'.
+const GRIP_SLOW_SPEED = 22;
+const CLING_HOLD_SPEED = 4;
+
 // Wall-turn thresholds derived from the actual physics collision bounds
 // (PET_VIEWPORT_BOUNDS + half hitW), so flipDirectionAtWall triggers at the
 // same position the physics engine stops the pet — not at a hard-coded margin
@@ -166,6 +171,9 @@ const BEHAVIOR_DEFINITIONS: BehaviorDefinition[] = [
   { id: PetBehavior.SLIDE_RIGHT, priority: 3, interruptible: true, duration: null, nextBehavior: null },
   { id: PetBehavior.ROLL_LEFT, priority: 3, interruptible: true, duration: null, nextBehavior: null },
   { id: PetBehavior.ROLL_RIGHT, priority: 3, interruptible: true, duration: null, nextBehavior: null },
+  { id: PetBehavior.CLING, priority: 4, interruptible: true, duration: null, nextBehavior: null },
+  { id: PetBehavior.HURT, priority: 6, interruptible: false, duration: 1100, nextBehavior: PetBehavior.IDLE },
+  { id: PetBehavior.FALL_DOWN, priority: 5, interruptible: false, duration: 900, nextBehavior: PetBehavior.DIZZY },
 ];
 
 export class BehaviorSystem {
@@ -398,6 +406,31 @@ export class BehaviorSystem {
       exit: () => {},
     });
 
+    // HURT — bumped / hit hard (e.g. head hits a wall while shaken): brief pain + mood drop.
+    this.handlers.set(PetBehavior.HURT, {
+      enter: (ctx) => {
+        const info = resolveGroundDirection(ctx.gravityDirection);
+        ctx.velocity[info.alongGroundAxis] += (Math.random() - 0.5) * 60;
+      },
+      update: (dt, ctx) => {
+        ctx.stats.mood -= 4 * dt / 1000;
+        decelerateTangent(dt, ctx);
+        return null;
+      },
+      exit: () => {},
+    });
+
+    // FALL_DOWN — fell flat on the ground (hard landing): stunned, then goes DIZZY.
+    this.handlers.set(PetBehavior.FALL_DOWN, {
+      enter: () => {},
+      update: (dt, ctx) => {
+        ctx.stats.mood -= 3 * dt / 1000;
+        decelerateTangent(dt, ctx);
+        return null;
+      },
+      exit: () => {},
+    });
+
     // HAPPY
     this.handlers.set(PetBehavior.HAPPY, {
       enter: () => {},
@@ -423,27 +456,47 @@ export class BehaviorSystem {
       exit: () => {},
     });
 
+    // CLING — near-vertical: hold on for dear life, almost no slide.
+    this.handlers.set(PetBehavior.CLING, {
+      enter: () => {},
+      update: (_dt, ctx) => {
+        const info = resolveGroundDirection(ctx.contactSurface ?? ctx.gravityDirection);
+        const axis = info.alongGroundAxis;
+        const v = ctx.velocity[axis];
+        if (v > CLING_HOLD_SPEED) ctx.velocity[axis] = CLING_HOLD_SPEED;
+        else if (v < -CLING_HOLD_SPEED) ctx.velocity[axis] = -CLING_HOLD_SPEED;
+        return null;
+      },
+      exit: () => {},
+    });
+
     // SLIDE_LEFT — pet sliding left due to leftward gravity tilt.
     // IMPORTANT: do NOT set velocity.x here. The physics engine computes slide speed from
     // gravity direction × friction. Behavior system must not overwrite physics-driven velocity.
     this.handlers.set(PetBehavior.SLIDE_LEFT, {
-      enter: () => {}, // no velocity override — physics owns the slide
-      update: (_dt, _ctx) => {
-        // Exit condition: when tilt returns to near-level, go back to IDLE.
-        // The actual tilt detection is done in PetRuntime which triggers the transition,
-        // so here we just maintain the state. Return null to stay in SLIDE_LEFT.
+      enter: () => {}, // physics owns the slide
+      update: (_dt, ctx) => {
+        // Grip-brake: cap along-slope speed so the pet creeps down slowly (not flung by gravity).
+        const info = resolveGroundDirection(ctx.contactSurface ?? ctx.gravityDirection);
+        const axis = info.alongGroundAxis;
+        if (ctx.velocity[axis] > GRIP_SLOW_SPEED) ctx.velocity[axis] = GRIP_SLOW_SPEED;
+        else if (ctx.velocity[axis] < -GRIP_SLOW_SPEED) ctx.velocity[axis] = -GRIP_SLOW_SPEED;
         return null;
       },
-      exit: () => {}, // no velocity reset — let physics settle naturally
+      exit: () => {}, // let physics settle naturally
     });
 
-    // SLIDE_RIGHT — pet sliding right due to rightward gravity tilt.
+    // SLIDE_RIGHT - pet sliding right due to rightward gravity tilt (braced grip-slide).
     this.handlers.set(PetBehavior.SLIDE_RIGHT, {
-      enter: () => {}, // no velocity override — physics owns the slide
-      update: (_dt, _ctx) => {
+      enter: () => {},
+      update: (_dt, ctx) => {
+        const info = resolveGroundDirection(ctx.contactSurface ?? ctx.gravityDirection);
+        const axis = info.alongGroundAxis;
+        if (ctx.velocity[axis] > GRIP_SLOW_SPEED) ctx.velocity[axis] = GRIP_SLOW_SPEED;
+        else if (ctx.velocity[axis] < -GRIP_SLOW_SPEED) ctx.velocity[axis] = -GRIP_SLOW_SPEED;
         return null;
       },
-      exit: () => {}, // no velocity reset — let physics settle naturally
+      exit: () => {},
     });
 
     // ROLL_LEFT — pet tumbling left on a steep slope.

@@ -9,6 +9,10 @@ const path = require('path');
 
 const src = path.join(__dirname, '..', 'pets');
 const dest = path.join(__dirname, '..', 'apps', 'studio', 'public', 'pets');
+// Also sync spriteSheet/ (the active 100+ action sprite-sheet pipeline) so /spriteSheet/*
+// is servable under public/ on a fresh clone (previously only pets/ was copied).
+const spriteSrc = path.join(__dirname, '..', 'spriteSheet');
+const spriteDest = path.join(__dirname, '..', 'apps', 'studio', 'public', 'spriteSheet');
 
 function copyDir(srcDir, destDir) {
   if (!fs.existsSync(destDir)) {
@@ -33,3 +37,8 @@ if (!fs.existsSync(src)) {
 
 copyDir(src, dest);
 console.log('[sync-pets] Synced pets/ → apps/studio/public/pets/');
+
+if (fs.existsSync(spriteSrc)) {
+  copyDir(spriteSrc, spriteDest);
+  console.log('[sync-pets] Synced spriteSheet/ → apps/studio/public/spriteSheet/');
+}

@@ -910,6 +910,62 @@
       "category": "special",
       "sheet": "spriteSheet/sheets/A100_return_to_idle.png",
       "framesDir": "spriteSheet/frames/A100_return_to_idle"
+    },
+    {
+      "id": "A101",
+      "name": "hurt_head",
+      "status": "generated",
+      "sheet": "spriteSheet/sheets/A101_hurt_head.png",
+      "framesDir": "spriteSheet/frames/A101_hurt_head",
+      "category": "reaction"
+    },
+    {
+      "id": "A102",
+      "name": "dizzy_stars",
+      "status": "generated",
+      "sheet": "spriteSheet/sheets/A102_dizzy_stars.png",
+      "framesDir": "spriteSheet/frames/A102_dizzy_stars",
+      "category": "reaction"
+    },
+    {
+      "id": "A103",
+      "name": "angry_puff",
+      "status": "generated",
+      "sheet": "spriteSheet/sheets/A103_angry_puff.png",
+      "framesDir": "spriteSheet/frames/A103_angry_puff",
+      "category": "emotion"
+    },
+    {
+      "id": "A104",
+      "name": "fall_flat",
+      "status": "generated",
+      "sheet": "spriteSheet/sheets/A104_fall_flat.png",
+      "framesDir": "spriteSheet/frames/A104_fall_flat",
+      "category": "reaction"
+    },
+    {
+      "id": "A105",
+      "name": "slide_grip",
+      "status": "generated",
+      "sheet": "spriteSheet/sheets/A105_slide_grip.png",
+      "framesDir": "spriteSheet/frames/A105_slide_grip",
+      "category": "movement"
+    },
+    {
+      "id": "A106",
+      "name": "roll_tumble",
+      "status": "generated",
+      "sheet": "spriteSheet/sheets/A106_roll_tumble.png",
+      "framesDir": "spriteSheet/frames/A106_roll_tumble",
+      "category": "movement"
+    },
+    {
+      "id": "A107",
+      "name": "cling_hold",
+      "status": "generated",
+      "sheet": "spriteSheet/sheets/A107_cling_hold.png",
+      "framesDir": "spriteSheet/frames/A107_cling_hold",
+      "category": "reaction"
     }
   ],
   "summary": {

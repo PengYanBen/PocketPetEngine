@@ -2,6 +2,10 @@ import { CANVAS_LOGICAL_SIZE } from '@pocket-pet/shared';
 import type { PetState, FoodObject, Size, MotionParams } from '@pocket-pet/shared';
 import type { AnimationController } from '@pocket-pet/core';
 
+// Verified: the raw sprite-sheet art faces LEFT when un-mirrored, so we mirror the art
+// when the pet faces RIGHT (and leave it as-is when facing LEFT). One switch governs all actions.
+const BASE_FACES_RIGHT = false;
+
 export class CanvasRenderer {
   private canvas: HTMLCanvasElement | null = null;
   private ctx: CanvasRenderingContext2D | null = null;
@@ -225,6 +229,10 @@ export class CanvasRenderer {
       const sz = this.petRenderSize;
       const mp = state.motionParams;
 
+      // Godot-style flip_h: mirror the SAME art horizontally to face the movement direction.
+      const facingSign = state.facing ?? 1;
+      const flip = BASE_FACES_RIGHT ? facingSign < 0 : facingSign >= 0;
+
       ctx.save();
 
       // 1. Translate to pet position + recoil offset
@@ -282,6 +290,14 @@ export class CanvasRenderer {
         ctx.rotate(-normalAngle);
       }
 
+      // 4c. Horizontal mirror (Godot flip_h) about the sprite box center when facing left.
+      if (flip) {
+        const flipCenterX = -ax + sz / 2;
+        ctx.translate(flipCenterX, 0);
+        ctx.scale(-1, 1);
+        ctx.translate(-flipCenterX, 0);
+      }
+
       // 5. Draw the sprite frame centered on the anchor point
       ctx.drawImage(
         slice.image, slice.sx, slice.sy, slice.sw, slice.sh,
@@ -300,6 +316,12 @@ export class CanvasRenderer {
         ctx.globalAlpha = 0.3;
         ctx.translate(state.position.x + headOffsetX, state.position.y + headOffsetY);
         if (totalRotation !== 0) ctx.rotate(totalRotation);
+        if (flip) {
+          const fx = -ax + (sz * 0.6) / 2;
+          ctx.translate(fx, 0);
+          ctx.scale(-1, 1);
+          ctx.translate(-fx, 0);
+        }
         ctx.drawImage(
           slice.image, slice.sx, slice.sy, slice.sw, slice.sh,
           -ax, -ay - sz * 0.2, sz * 0.6, sz * 0.6,

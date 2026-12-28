@@ -51,6 +51,8 @@ export class PetRuntime {
   private shakeTimer = 0;
   private burstQueue: { delay: number; angle: number; power: number }[] = [];
   private petAngle = 0;
+  // Horizontal facing for sprite mirroring: +1 faces right (base art), -1 mirrored (left).
+  private facing: 1 | -1 = 1;
   // Unified sensor entry shared by the device controller and (future) hardware MPU6050.
   private bridge = new PetBridge();
   // Sensor input filter: dead-zone, smoothing, rate-limit, shake detection
@@ -65,6 +67,8 @@ export class PetRuntime {
   // Target gravity direction (set by handleSensorFrame, chased by update loop)
   private targetGravityRoll = 0;
   private targetGravityPitch = 0;
+  // Continuous tilt band for the brace->roll->cling state machine (0=level,1=brace,2=roll,3=cling)
+  private tiltBand = 0;
 
   // --- Sprite Sheet animation system components ---
   private actionStateMachine: ActionStateMachine | null = null;
@@ -74,7 +78,11 @@ export class PetRuntime {
   private actionSequencePlayer: ActionSequencePlayer | null = null;
   private prevGrounded = false;
   private prevVelocityY = 0;
+  private lastCollisionReaction = 0;
   private prevVelocityX = 0;
+  // Seconds remaining of a post-shake recovery window: while >0, suppress hard-landing /
+  // collision emotion reactions so the shake's own DIZZY->ANGRY chain isn't double-counted.
+  private shakeRecoverTimer = 0;
 
   get eventBusInstance(): EventBus {
     return this.eventBus;
@@ -191,6 +199,22 @@ export class PetRuntime {
         if (impactForce > 10) {
           const intensity = Math.min(1, impactForce * 0.005);
           this.motionController.injectCollision(intensity, nx, ny, impactForce);
+
+          // Emotion feedback: a hard wall/object impact makes the pet react (throttled).
+          //   280-460 : HURT (bumped / head bonk)   >=460 : DIZZY (hit really hard)
+          const nowTs = event.timestamp;
+          const curBeh = this.behaviorSystem.getCurrentBehavior();
+          const busy = curBeh === PetBehavior.EAT || curBeh === PetBehavior.SLEEP;
+          if (!busy && this.shakeRecoverTimer <= 0 && impactForce >= 280 && nowTs - this.lastCollisionReaction > 350) {
+            this.lastCollisionReaction = nowTs;
+            const rctx = this.buildBehaviorContext(0);
+            if (impactForce >= 460) {
+              this.behaviorSystem.forceTriggerBehavior(PetBehavior.DIZZY, rctx);
+            } else {
+              this.behaviorSystem.forceTriggerBehavior(PetBehavior.HURT, rctx);
+            }
+            this.stats.mood -= Math.min(22, impactForce * 0.03);
+          }
 
           // Determine collision level and emit physics:collision event
           let level: 'light' | 'medium' | 'heavy';
@@ -324,6 +348,9 @@ export class PetRuntime {
     if (!Number.isFinite(dt) || dt < 0) dt = 0;
     if (dt > MAX_FRAME_DELTA_MS) dt = MAX_FRAME_DELTA_MS;
     const dtSec = dt / 1000;
+    if (this.shakeRecoverTimer > 0) {
+      this.shakeRecoverTimer = Math.max(0, this.shakeRecoverTimer - dtSec);
+    }
 
     // --- Shake physics mode: "violent shake" becomes four-wall gravity bouncing. ---
     // While shaking the pet is near-weightless and receives burst impulses; PhysicsWorld
@@ -449,6 +476,14 @@ export class PetRuntime {
     this.behaviorSystem.update(dt, context);
     this.syncVelocityToPhysics();
 
+    // Facing (left/right) for sprite mirroring (Godot-style flip_h): follow horizontal
+    // velocity with a small deadzone so the pet keeps its last facing when nearly still.
+    {
+      const FACING_DEADZONE = 8;
+      if (this.velocity.x > FACING_DEADZONE) this.facing = 1;
+      else if (this.velocity.x < -FACING_DEADZONE) this.facing = -1;
+    }
+
     // Emit physics state change events for animation synchronization.
     // Physics → animation is one-way: the animation system reacts to these
     // events but never modifies physics state.
@@ -560,6 +595,17 @@ export class PetRuntime {
         timestamp: now,
       };
       this.eventBus.emit('physics:grounded', event);
+
+      // Hard landing (fell / thrown down): 摔地上 -> FALL_DOWN -> DIZZY -> (mood low) ANGRY.
+      // Use previous-frame downward speed (= impact speed before collision zeroed it).
+      if (this.prevVelocityY > 240 && this.shakeRecoverTimer <= 0) {
+        const curBeh = this.behaviorSystem.getCurrentBehavior();
+        if (curBeh !== PetBehavior.EAT && curBeh !== PetBehavior.SLEEP && curBeh !== PetBehavior.JUMP) {
+          const lctx = this.buildBehaviorContext(0);
+          this.behaviorSystem.forceTriggerBehavior(PetBehavior.FALL_DOWN, lctx);
+          this.stats.mood -= Math.min(20, (this.prevVelocityY - 240) * 0.03 + 6);
+        }
+      }
     }
 
     // Velocity reversed (going up → going down) while airborne
@@ -748,6 +794,7 @@ export class PetRuntime {
         pet.restitution = 0; // stop bouncing → clean rest
         this.shakeActive = false;
         this.burstQueue = [];
+        this.shakeRecoverTimer = 1.5; // suppress landing/collision reactions during settle
         const ctx = this.buildBehaviorContext(0);
         // After shaking ends, enter DIZZY recovery (1-2s of wobbling) before
         // possibly transitioning to ANGRY (if mood is low) or back to IDLE.
@@ -797,87 +844,63 @@ export class PetRuntime {
     this.smoothedGravityPitch = filtered.pitch;
     this.physicsWorld.setGravityDirection(filtered.roll, filtered.pitch);
 
-    // Translate tilt into locomotion intent so "tilt → slide" works continuously:
-    //   - If meaningfully tilted (but NOT near-sideways) and the pet is in a free state,
-    //     engage the matching SLIDE behavior so gravity visibly carries it sideways.
-    //   - If the device has returned to near-level while sliding, go back to IDLE.
-    //   - If the device is near-sideways (|gx| > 0.9 ≈ roll > 65°), the pet should
-    //     "stand" on the side wall, NOT slide. Exit SLIDE and let physics settle it.
-    //   - If |gx| > ROLL_THRESHOLD (≈ roll 45°), the slope is steep enough that the pet
-    //     should ROLL (tumble with angular velocity) instead of SLIDE (stay upright).
-    const tiltDeadZone = 5; // degrees — below this the device is considered level
-    const slideDeadZone = 0.08; // ~4.6° horizontal gravity component
-    const slideUpperLimit = 0.95; // ~72° — beyond this the device is near-sideways
-    const gx = this.physicsWorld.getGravityDirection().x;
+    // ===== Continuous tilt -> behavior (lifelike state machine) =====
+    // Bands by total tilt angle, with hysteresis to avoid boundary flapping:
+    //   0-20 deg : IDLE / free (friction holds it still)
+    //   20-48 deg: SLIDE (braced grip: creeps down SLOWLY, speed capped in BehaviorSystem)
+    //   48-75 deg: ROLL  (real tumbling)
+    //   >=75 deg : CLING (hold on for dear life, almost no slide)
+    const gd = this.physicsWorld.getGravityDirection();
+    const gx = gd.x;
+    const tiltDeg = Math.hypot(frame.roll, frame.pitch);
     const currentBehavior = this.behaviorSystem.getCurrentBehavior();
     const context: BehaviorContext = this.buildBehaviorContext(0);
 
-    if (currentBehavior === PetBehavior.ROLL_LEFT || currentBehavior === PetBehavior.ROLL_RIGHT) {
-      // Exit ROLL when:
-      //   1. Device returned to near-level → IDLE
-      //   2. Tilt decreased below roll threshold but still sliding → SLIDE
-      //   3. Tilt is so extreme the pet should stand on the wall → IDLE
-      //   4. Pet has settled (grounded + near-zero tangent speed + angular velocity
-      //      decayed) → IDLE, so it stops spinning once it comes to rest
-      if (Math.abs(frame.roll) < tiltDeadZone && Math.abs(frame.pitch) < tiltDeadZone) {
-        this.behaviorSystem.triggerBehavior(PetBehavior.IDLE, context);
-        this.syncVelocityToPhysics();
-      } else if (Math.abs(gx) > slideUpperLimit) {
-        this.behaviorSystem.triggerBehavior(PetBehavior.IDLE, context);
-        this.syncVelocityToPhysics();
-      } else if (Math.abs(gx) < ROLL_THRESHOLD) {
-        // Slope decreased from rolling to sliding range
-        if (currentBehavior === PetBehavior.ROLL_LEFT && gx < -slideDeadZone) {
-          this.behaviorSystem.triggerBehavior(PetBehavior.SLIDE_LEFT, context);
-        } else if (currentBehavior === PetBehavior.ROLL_RIGHT && gx > slideDeadZone) {
-          this.behaviorSystem.triggerBehavior(PetBehavior.SLIDE_RIGHT, context);
-        } else {
-          this.behaviorSystem.triggerBehavior(PetBehavior.IDLE, context);
-        }
-        this.syncVelocityToPhysics();
-      }
-      // Note: when |gx| stays in [ROLL_THRESHOLD, slideUpperLimit] and the pet has
-      // settled (grounded + near-zero tangent speed), the pet remains in ROLL but
-      // angular velocity decays naturally in the update loop — no need to exit to
-      // IDLE here, which would cause ROLL↔IDLE oscillation.
-    } else if (currentBehavior === PetBehavior.SLIDE_LEFT || currentBehavior === PetBehavior.SLIDE_RIGHT) {
-      // Exit SLIDE when level again OR when tilt is so extreme the pet should stand on the wall.
-      if (
-        (Math.abs(frame.roll) < tiltDeadZone && Math.abs(frame.pitch) < tiltDeadZone) ||
-        Math.abs(gx) > slideUpperLimit
-      ) {
-        this.behaviorSystem.triggerBehavior(PetBehavior.IDLE, context);
-        this.syncVelocityToPhysics();
-      } else if (Math.abs(gx) > ROLL_THRESHOLD) {
-        // Slope steepened from sliding to rolling range
-        if (gx > 0) {
-          this.behaviorSystem.triggerBehavior(PetBehavior.ROLL_RIGHT, context);
-        } else {
-          this.behaviorSystem.triggerBehavior(PetBehavior.ROLL_LEFT, context);
-        }
-        this.syncVelocityToPhysics();
-      }
-    } else if (
+    // Direct band from tilt angle; upward is immediate, downward has hysteresis.
+    const HYST = 3;
+    const prevBand = this.tiltBand;
+    let band = tiltDeg >= 75 ? 3 : tiltDeg >= 48 ? 2 : tiltDeg >= 20 ? 1 : 0;
+    if (band < prevBand) {
+      const lowEdge = band === 0 ? 20 : band === 1 ? 48 : 75;
+      if (tiltDeg > lowEdge - HYST) band = prevBand;
+    }
+    this.tiltBand = band;
+
+    const tiltDriven = (
       currentBehavior === PetBehavior.IDLE ||
       currentBehavior === PetBehavior.WALK ||
       currentBehavior === PetBehavior.RUN ||
-      currentBehavior === PetBehavior.LOOK_AROUND
-    ) {
-      // Trigger SLIDE for moderate tilts, ROLL for steep tilts.
-      if (Math.abs(gx) > ROLL_THRESHOLD && Math.abs(gx) < slideUpperLimit) {
-        // Steep tilt → ROLL directly (skip SLIDE)
-        if (gx > 0) {
-          this.behaviorSystem.triggerBehavior(PetBehavior.ROLL_RIGHT, context);
-        } else {
-          this.behaviorSystem.triggerBehavior(PetBehavior.ROLL_LEFT, context);
+      currentBehavior === PetBehavior.LOOK_AROUND ||
+      currentBehavior === PetBehavior.SLIDE_LEFT ||
+      currentBehavior === PetBehavior.SLIDE_RIGHT ||
+      currentBehavior === PetBehavior.ROLL_LEFT ||
+      currentBehavior === PetBehavior.ROLL_RIGHT ||
+      currentBehavior === PetBehavior.CLING
+    );
+
+    const isTiltPosture = (
+      currentBehavior === PetBehavior.SLIDE_LEFT ||
+      currentBehavior === PetBehavior.SLIDE_RIGHT ||
+      currentBehavior === PetBehavior.ROLL_LEFT ||
+      currentBehavior === PetBehavior.ROLL_RIGHT ||
+      currentBehavior === PetBehavior.CLING
+    );
+
+    if (tiltDriven) {
+      if (band === 0) {
+        if (isTiltPosture) {
+          this.behaviorSystem.triggerBehavior(PetBehavior.IDLE, context);
+          this.syncVelocityToPhysics();
         }
-        this.syncVelocityToPhysics();
-      } else if (gx > slideDeadZone && gx < slideUpperLimit) {
-        this.behaviorSystem.triggerBehavior(PetBehavior.SLIDE_RIGHT, context);
-        this.syncVelocityToPhysics();
-      } else if (gx < -slideDeadZone && gx > -slideUpperLimit) {
-        this.behaviorSystem.triggerBehavior(PetBehavior.SLIDE_LEFT, context);
-        this.syncVelocityToPhysics();
+      } else {
+        let desired: PetBehavior;
+        if (band === 1) { desired = gx >= 0 ? PetBehavior.SLIDE_RIGHT : PetBehavior.SLIDE_LEFT; }
+        else if (band === 2) { desired = gx >= 0 ? PetBehavior.ROLL_RIGHT : PetBehavior.ROLL_LEFT; }
+        else { desired = PetBehavior.CLING; }
+        if (desired !== currentBehavior) {
+          this.behaviorSystem.triggerBehavior(desired, context);
+          this.syncVelocityToPhysics();
+        }
       }
     }
   }
@@ -900,19 +923,19 @@ export class PetRuntime {
         this.applyActionPreset('shake_strong');
         break;
       case 'TILT_LEFT':
-        // Left tilt → gravity points left → pet slides left
+        // Left tilt -> gravity points left -> pet slides left
         this.behaviorSystem.triggerBehavior(PetBehavior.SLIDE_LEFT, context);
         break;
       case 'TILT_RIGHT':
-        // Right tilt → gravity points right → pet slides right
+        // Right tilt -> gravity points right -> pet slides right
         this.behaviorSystem.triggerBehavior(PetBehavior.SLIDE_RIGHT, context);
         break;
       case 'TILT_FORWARD':
-        // Forward lean → in 2D, gravity gains +X → pet slides right
+        // Forward lean -> in 2D, gravity gains +X -> pet slides right
         this.behaviorSystem.triggerBehavior(PetBehavior.SLIDE_RIGHT, context);
         break;
       case 'TILT_BACKWARD':
-        // Backward lean → in 2D, gravity gains -X → pet slides left
+        // Backward lean -> in 2D, gravity gains -X -> pet slides left
         this.behaviorSystem.triggerBehavior(PetBehavior.SLIDE_LEFT, context);
         break;
       case 'TAP_LIGHT':
@@ -1221,12 +1244,15 @@ export class PetRuntime {
 
     // PetBehavior → assetId mapping (for behaviors without ActionState)
     const behaviorToAssetId: Partial<Record<PetBehavior, string>> = {
-      DIZZY: 'A96',         // after_shock_wobble
-      ANGRY: 'A35',         // angry_stomp
-      SLIDE_LEFT: 'A13',    // normal_walk (no dedicated slide animation)
-      SLIDE_RIGHT: 'A13',   // normal_walk
-      ROLL_LEFT: 'A66',     // happy_roll (no dedicated roll animation)
-      ROLL_RIGHT: 'A66',    // happy_roll
+      DIZZY: 'A102',        // dizzy_stars
+      ANGRY: 'A103',        // angry_puff
+      HURT: 'A101',         // hurt_head (bumped / head bonk)
+      FALL_DOWN: 'A104',    // fall_flat (hard landing)
+      SLIDE_LEFT: 'A105',   // slide_grip
+      SLIDE_RIGHT: 'A105',  // slide_grip
+      ROLL_LEFT: 'A106',    // roll_tumble
+      ROLL_RIGHT: 'A106',   // roll_tumble
+      CLING: 'A107',        // cling_hold
       LOOK_AROUND: 'A20',   // curious_look_around
       CHASE_FOOD: 'A15',    // full_sprint
     };
@@ -1239,7 +1265,12 @@ export class PetRuntime {
       } else if (behavior === PetBehavior.EAT && this.actionSequencePlayer) {
         this.actionSequencePlayer.playSequence('eat');
       } else {
-        this.actionStateMachine.requestAction(actionState);
+        // Behavior is the source of truth: FORCE the animation to match, bypassing the
+        // state-machine priority gate. requestAction() refuses lower-priority downgrades
+        // (e.g. WALK->IDLE) and skips re-play when the state is unchanged, which left stale
+        // animations stuck (e.g. WALK behavior showing a look_around asset -> "drifting").
+        // forceTransition always re-syncs the player to the correct asset for the behavior.
+        this.actionStateMachine.forceTransition(actionState);
       }
     } else {
       const assetId = behaviorToAssetId[behavior];
@@ -1267,6 +1298,9 @@ export class PetRuntime {
       SLIDE_RIGHT: 'slide',
       ROLL_LEFT: 'roll_left',
       ROLL_RIGHT: 'roll_right',
+      CLING: 'cling',
+      HURT: 'hurt',
+      FALL_DOWN: 'fall_down',
     };
     this.currentAnimation = behaviorToAnimName[behavior] || 'idle';
   }
@@ -1332,6 +1366,7 @@ export class PetRuntime {
       personality: this.personality.toSnapshot(),
       angle: this.petAngle,
       motionParams: this.motionController.getParams(),
+      facing: this.facing,
       lastUpdateTime: this.lastUpdateTime,
     };
   }

@@ -33,13 +33,16 @@ describe('Slope physics — steeper tilt should produce faster sliding', () => {
       rt.dispose();
     }
 
-    // 65° should reach the wall faster than 30°, which is faster than 10°
+    // Braked-grip design (see PetRuntime handleSensorFrame + BehaviorSystem SLIDE handlers):
+    //  - 65 deg is a real ROLL -> fast, reaches the wall quickly.
+    //  - 30 deg is a gripped SLOW slide (speed-capped) -> reaches but deliberately slower than ROLL.
+    // The old "steeper always faster" ordering no longer applies inside the grip-slide band,
+    // because a gripped pet is intentionally braked to creep down slowly ("缓缓下滑").
     expect(reachTimes[65]).not.toBeNull();
     expect(reachTimes[30]).not.toBeNull();
-    expect(reachTimes[65]!).toBeLessThan(reachTimes[30]!);
-    expect(reachTimes[30]!).toBeLessThan(reachTimes[10]!);
-    // 65° should reach within 3 seconds
-    expect(reachTimes[65]!).toBeLessThan(3);
+    expect(reachTimes[65]!).toBeLessThan(reachTimes[30]!); // ROLL beats gripped slide
+    expect(reachTimes[65]!).toBeLessThan(3);              // steep roll is quick
+    expect(reachTimes[30]!).toBeGreaterThan(2);           // gripped slide is intentionally slow
   });
 
   it('pet at 65° tilt reaches the opposite wall within 3 seconds', () => {

@@ -52,6 +52,9 @@ export enum PetBehavior {
   SLIDE_RIGHT = 'SLIDE_RIGHT',
   ROLL_LEFT = 'ROLL_LEFT',
   ROLL_RIGHT = 'ROLL_RIGHT',
+  CLING = 'CLING',
+  HURT = 'HURT',
+  FALL_DOWN = 'FALL_DOWN',
 }
 
 // Food object states
@@ -174,6 +177,8 @@ export interface PetState {
   angularVelocity?: number;
   /** Procedural motion parameters for body deformation (visual-only). */
   motionParams?: MotionParams;
+  /** Horizontal facing for sprite mirroring (Godot flip_h): +1 = base art (right), -1 = mirrored (left). */
+  facing?: number;
   lastUpdateTime: number;
 }
 
