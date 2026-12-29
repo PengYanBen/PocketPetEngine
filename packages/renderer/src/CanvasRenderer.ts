@@ -1,4 +1,4 @@
-import { CANVAS_LOGICAL_SIZE } from '@pocket-pet/shared';
+import { CANVAS_LOGICAL_SIZE, PetBehavior } from '@pocket-pet/shared';
 import type { PetState, FoodObject, Size, MotionParams } from '@pocket-pet/shared';
 import type { AnimationController } from '@pocket-pet/core';
 
@@ -244,10 +244,18 @@ export class CanvasRenderer {
       const physicsAngle = state.angle ?? 0;
       const bodyTilt = mp?.bodyTilt ?? 0;
       const bodyRotation = mp?.bodyRotation ?? 0;
+      // Grip states (SLIDE_LEFT/RIGHT, CLING): the pet is lying ON the slope, so align it
+      // with the full slope angle (petAngle) and skip bodyTilt — otherwise bodyTilt (which
+      // leans the OTHER way) partly cancels the alignment and the pet looks only half-tilted.
+      const beh = state.currentBehavior;
+      const isGripState =
+        beh === PetBehavior.SLIDE_LEFT ||
+        beh === PetBehavior.SLIDE_RIGHT ||
+        beh === PetBehavior.CLING;
       // When shaking, use bodyRotation (follows physics angle); otherwise use physicsAngle + bodyTilt
       const totalRotation = (mp?.wobble ?? 0) > 0.01
         ? bodyRotation + bodyTilt
-        : physicsAngle + bodyTilt;
+        : physicsAngle + (isGripState ? 0 : bodyTilt);
       if (totalRotation !== 0) {
         ctx.rotate(totalRotation);
       }

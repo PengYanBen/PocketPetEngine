@@ -43,9 +43,13 @@ export class PetRuntime {
   private paused = false;
   private petPhysicsId = 'pet';
   private foods: FoodObject[] = [];
+  // Gradual chewing: nutrition from a picked-up food is absorbed over the EAT duration.
+  private pendingChewNutrition = 0;
+  private chewRatePerSec = 0;
   private foodTargetId: string | null = null;
   private foodSeq = 0;
   private static readonly MAX_FOODS = 8;
+  private static readonly CHEW_DURATION_SEC = 2.0; // matches EAT behavior duration (2000ms)
   // --- Shake ("violent shake → four-wall gravity bounce") state ---
   private shakeActive = false;
   private shakeTimer = 0;
@@ -130,6 +134,8 @@ export class PetRuntime {
     this.foods = [];
     this.foodTargetId = null;
     this.foodSeq = 0;
+    this.pendingChewNutrition = 0;
+    this.chewRatePerSec = 0;
     this.currentAnimation = 'idle';
     this.lastUpdateTime = performance.now();
     this.paused = false;
@@ -474,14 +480,40 @@ export class PetRuntime {
       }
     }
     this.behaviorSystem.update(dt, context);
+
+    // Gradual chewing: convert a picked-up food's nutrition into satiety over the
+    // EAT (chewing) duration so satiety rises slowly instead of jumping at pickup.
+    if (this.pendingChewNutrition > 0 &&
+        this.behaviorSystem.getCurrentBehavior() === PetBehavior.EAT) {
+      const chunk = Math.min(this.pendingChewNutrition, this.chewRatePerSec * dtSec);
+      this.stats.satiety = Math.min(100, this.stats.satiety + chunk);
+      this.pendingChewNutrition -= chunk;
+      if (this.pendingChewNutrition <= 0.001) {
+        this.pendingChewNutrition = 0;
+        this.chewRatePerSec = 0;
+      }
+    }
+
     this.syncVelocityToPhysics();
 
     // Facing (left/right) for sprite mirroring (Godot-style flip_h): follow horizontal
     // velocity with a small deadzone so the pet keeps its last facing when nearly still.
     {
-      const FACING_DEADZONE = 8;
-      if (this.velocity.x > FACING_DEADZONE) this.facing = 1;
-      else if (this.velocity.x < -FACING_DEADZONE) this.facing = -1;
+      const beh = this.behaviorSystem.getCurrentBehavior();
+      const isGrip =
+        beh === PetBehavior.SLIDE_LEFT ||
+        beh === PetBehavior.SLIDE_RIGHT ||
+        beh === PetBehavior.CLING;
+      if (isGrip) {
+        // Bracing on a slope: the pet turns its head UPHILL (against the horizontal gravity
+        // pull), like an animal digging in its claws so it doesn't slide down.
+        const gd = this.physicsWorld.getGravityDirection();
+        if (Math.abs(gd.x) > 0.05) this.facing = gd.x > 0 ? -1 : 1;
+      } else {
+        const FACING_DEADZONE = 8;
+        if (this.velocity.x > FACING_DEADZONE) this.facing = 1;
+        else if (this.velocity.x < -FACING_DEADZONE) this.facing = -1;
+      }
     }
 
     // Emit physics state change events for animation synchronization.
@@ -824,12 +856,49 @@ export class PetRuntime {
     }
   }
 
+  // --- Continuous shake driver (accelerometer/gyro energy from SensorInputFilter) ---
+  // While the device is being actively shaken, keep injecting impulses so the pet keeps
+  // scrambling/bouncing off all four walls inside the box (instead of one scripted throw
+  // that fizzles out). Driven by the filtered shakeIntensity (accel delta + gyro magnitude).
+  private static readonly SHAKE_DRIVE_MIN_INTENSITY = 0.25;
+  private static readonly SHAKE_DRIVE_IMPULSE = 130; // px/s at full intensity
+
+  private driveContinuousShake(intensity: number): void {
+    if (!Number.isFinite(intensity) || intensity < PetRuntime.SHAKE_DRIVE_MIN_INTENSITY) return;
+    const pet = this.physicsWorld.getObject(this.petPhysicsId);
+    if (!pet) return;
+
+    // Enter / sustain the near-weightless shake mode.
+    if (!this.shakeActive) {
+      this.shakeActive = true;
+      pet.gravityScale = Math.min(pet.gravityScale, 0.35);
+      pet.restitution = Math.max(pet.restitution, 0.78);
+      const ctx = this.buildBehaviorContext(0);
+      this.behaviorSystem.forceTriggerBehavior(PetBehavior.DIZZY, ctx);
+    }
+    // Keep the shake window alive while the device keeps shaking.
+    this.shakeTimer = Math.max(this.shakeTimer, 0.35);
+
+    // Inject an impulse proportional to the shake energy, in a fresh direction, so the
+    // pet keeps ricocheting around the box like something loose in a shaken container.
+    const span = 1 - PetRuntime.SHAKE_DRIVE_MIN_INTENSITY;
+    const step = Math.min(1, (intensity - PetRuntime.SHAKE_DRIVE_MIN_INTENSITY) / span);
+    const power = PetRuntime.SHAKE_DRIVE_IMPULSE * (0.5 + step);
+    const angle = Math.random() * Math.PI * 2;
+    pet.velocity.x += Math.cos(angle) * power;
+    pet.velocity.y += Math.sin(angle) * power;
+    pet.angularVelocity = (Math.random() > 0.5 ? 1 : -1) * 8;
+  }
+
   handleSensorFrame(frame: SensorFrame): void {
     if (!this.initialized || this.paused) return;
 
     // Process through sensor input filter FIRST (dead-zone, smoothing, rate-limit)
     const filtered = this.sensorInputFilter.process(frame);
     this.lastFilteredInput = filtered;
+
+    // Continuous shake energy (accelerometer/gyro) -> keep the pet scrambling while shaken.
+    this.driveContinuousShake(filtered.shakeIntensity);
 
     // Process through gesture recognizer (uses raw frame for gesture detection)
     const gesture = this.gestureRecognizer.processFrame(frame);
@@ -1007,9 +1076,10 @@ export class PetRuntime {
     }
     const foodId = `food-${Date.now()}-${this.foodSeq++}`;
     const foodX = Math.random() * (CANVAS_LOGICAL_SIZE.width - 40) + 20;
-    const foodY = 10;
-    // Small random horizontal velocity so the food drops and rolls before settling.
-    const vx = (Math.random() - 0.5) * 60;
+    // Spawn the food resting ON THE GROUND (floor = bounds.bottom), not dropped from the sky,
+    // so the pet walks over and picks it up from the ground like a real animal.
+    const foodY = PET_VIEWPORT_BOUNDS.bottom - 4;
+    const vx = 0;
 
     const foodObj: PhysicsObject = {
       id: foodId,
@@ -1032,7 +1102,7 @@ export class PetRuntime {
       acceleration: { x: 0, y: 0 },
       collisionRadius: 4,
       nutritionValue: 15,
-      state: 'FALLING' as never,
+      state: 'ROLLING' as never,
       type: 'apple',
     };
     this.foods.push(food);
@@ -1042,23 +1112,25 @@ export class PetRuntime {
   private handleFoodCollision(foodId: string): void {
     const context: BehaviorContext = this.buildBehaviorContext(0);
 
-    // Trigger EAT behavior
+    // Pick up the food: trigger EAT (chewing) and remove it from the ground.
+    // Satiety is NOT added instantly — the pickup stores the food's nutrition and the
+    // update loop converts it gradually while the pet chews (see pendingChewNutrition).
     this.behaviorSystem.triggerBehavior(PetBehavior.EAT, context);
     this.syncVelocityToPhysics();
 
-    // Increase satiety
     const foodIndex = this.foods.findIndex((f) => f.id === foodId);
     if (foodIndex >= 0) {
       const food = this.foods[foodIndex];
-      this.stats.satiety = Math.min(100, this.stats.satiety + food.nutritionValue);
+      this.pendingChewNutrition += food.nutritionValue;
+      this.chewRatePerSec = this.pendingChewNutrition / PetRuntime.CHEW_DURATION_SEC;
       this.foods.splice(foodIndex, 1);
     }
     if (this.foodTargetId === foodId) this.foodTargetId = null;
 
-    // Remove food from physics world
+    // Remove food from physics world (it has been picked up into the pet's mouth).
     this.physicsWorld.removeObject(foodId);
 
-    this.errorLog.info('PetRuntime', `Pet ate food ${foodId}, satiety increased`);
+    this.errorLog.info('PetRuntime', `Pet picked up food ${foodId}, chewing...`);
   }
 
   private updateFoods(deltaTime: number): void {

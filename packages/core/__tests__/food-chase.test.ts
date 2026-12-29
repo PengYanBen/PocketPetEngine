@@ -22,17 +22,14 @@ describe('Stage 4 — food drop, chase and eat loop', () => {
     expect(obj!.gravityScale).toBe(1);
   });
 
-  it('food falls under gravity after spawn', () => {
+  it('food spawns resting on the ground (a real "food on the ground", not dropped from the sky)', () => {
     const rt = new PetRuntime();
     rt.initialize();
     feed(rt);
     const id = rt.getFoods()[0].id;
-    const y0 = rt.physicsWorldInstance.getObject(id)!.position.y;
-    // food is high in the air; 10 frames (~0.17s) it is still falling, cannot be eaten yet
-    advance(rt, 10);
-    const obj = rt.physicsWorldInstance.getObject(id);
-    expect(obj).toBeDefined();
-    expect(obj!.position.y).toBeGreaterThan(y0);
+    const obj = rt.physicsWorldInstance.getObject(id)!;
+    // floor is bounds.bottom (220); the food (radius 4) rests near it -> y ~ 216
+    expect(obj.position.y).toBeGreaterThan(150);
   });
 
   it('Feed does NOT directly increase satiety (only a real eating event does)', () => {
@@ -43,29 +40,30 @@ describe('Stage 4 — food drop, chase and eat loop', () => {
     expect(rt.getState().stats.satiety).toBe(before);
   });
 
-  it('pet discovers, chases, eats the food, removes it, and satiety jumps on the eat event', () => {
+  it('pet walks over, picks up the food, and satiety rises gradually while chewing (no instant jump)', () => {
     const rt = new PetRuntime();
     rt.initialize();
     feed(rt);
     expect(rt.getFoods().length).toBe(1);
     const feedId = rt.getFoods()[0].id;
+    const satBefore = rt.getState().stats.satiety;
 
-    let prevSat = rt.getState().stats.satiety;
-    let ateAt = -1;
+    // advance until the pet picks the food up (removed from the ground)
+    let pickedUpAt = -1;
     for (let i = 0; i < 900; i++) {
       rt.update(16.67);
-      const cur = rt.getState().stats.satiety;
-      if (rt.getFoods().length === 0) {
-        // eaten this frame: satiety rose by the nutrition value (minus negligible decay)
-        expect(cur).toBeGreaterThan(prevSat + 5);
-        ateAt = i;
-        break;
-      }
-      prevSat = cur;
+      if (rt.getFoods().length === 0) { pickedUpAt = i; break; }
     }
-    expect(ateAt).toBeGreaterThanOrEqual(0); // it really ate
-    expect(rt.getFoods().length).toBe(0); // removed from scene
-    expect(rt.physicsWorldInstance.getObject(feedId)).toBeUndefined(); // removed from physics world
+    expect(pickedUpAt).toBeGreaterThanOrEqual(0);
+    expect(rt.physicsWorldInstance.getObject(feedId)).toBeUndefined();
+
+    // at the pickup instant satiety has NOT jumped by the full nutrition yet (gradual chew)
+    const satAtPickup = rt.getState().stats.satiety;
+    expect(satAtPickup).toBeLessThan(satBefore + 5);
+
+    // while chewing (over the next ~2.5s) satiety rises meaningfully
+    for (let i = 0; i < 150; i++) rt.update(16.67);
+    expect(rt.getState().stats.satiety).toBeGreaterThan(satAtPickup + 5);
   });
 
   it('selects the (single) food as target and clears the target after eating', () => {
